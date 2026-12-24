@@ -1,0 +1,55 @@
+// Run only against a disposable local instance: this creates one event.
+import assert from "node:assert/strict";
+const root = new URL(
+  "/api/events",
+  "http://127.0.0.1:" + (process.env.PORT || 3000),
+);
+async function call(
+  path,
+  status,
+  { data, cookie, method = data ? "POST" : "GET" } = {},
+) {
+  const response = await fetch(root.href + path, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      ...(cookie ? { cookie } : {}),
+    },
+    body: JSON.stringify(data),
+  });
+  assert.equal(response.status, status, method + " " + path);
+  return {
+    json: await response.json(),
+    cookie: response.headers.get("set-cookie")?.split(";")[0],
+  };
+}
+const events = await call("", 200);
+assert.ok(events.json.some((e) => e.title === "Sunrise Hiking Club"));
+const {
+  json: { id },
+} = await call("", 201, {
+  data: {
+    title: "Queue smoke test",
+    capacity: 1,
+    startsAt: new Date(Date.now() + 86400000).toISOString(),
+  },
+});
+const path = "/" + id + "/registrations";
+const first = { name: "Taylor", email: "taylor@example.org" };
+const a = await call(path, 201, { data: first });
+assert.ok(a.cookie);
+await call(path, 409, { data: first });
+const b = await call(path, 201, {
+  data: { name: "Kim", email: "kim@example.org" },
+});
+assert.equal(b.json.event.guests[1].position, 1);
+const cancel = path + "/" + a.json.registrationId;
+await call(cancel, 404, { method: "DELETE", cookie: b.cookie });
+await call(cancel, 200, { method: "DELETE", cookie: a.cookie });
+const result = await call("/" + id, 200, { cookie: b.cookie });
+assert.deepEqual(result.json.guests, [
+  { id: b.json.registrationId, name: "Kim", position: 0, mine: true },
+]);
+console.log(
+  "HTTP smoke passed: seed, create, duplicate, privacy, ownership and FIFO promotion.",
+);
