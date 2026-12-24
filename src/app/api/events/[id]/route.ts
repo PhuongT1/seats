@@ -1,8 +1,9 @@
+import { owner } from "@/lib/session/browser";
 import { getEvent } from "@/features/events/server/event.service";
-import { owner, respond, type Context } from "@/lib/http";
+import { respond, type Context } from "@/lib/http/server";
 import { idSchema } from "@/lib/schemas";
 export function GET(_: Request, { params }: Context) {
-  return respond(async () =>
+  return respond("EVENT_FOUND", async () =>
     getEvent(idSchema.parse((await params).id), await owner()),
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { REFRESH_MS } from "../event.constants";
 import { CalendarDays } from "lucide-react";
 import type { EventSummary } from "../event.types";
 import { EventCard } from "./event-card";
@@ -22,7 +23,7 @@ export function Directory({
       }
     }
     document.addEventListener("visibilitychange", refresh);
-    const timer = setInterval(refresh, 15000);
+    const timer = setInterval(refresh, REFRESH_MS.directory);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);

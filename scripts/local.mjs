@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { once } from "node:events";
 import { startDatabase } from "./database.mjs";
 const testing = process.argv[2] === "test";
+const isolated = testing || process.argv[2] === "ui-test";
 async function run(command, ...args) {
   const child = spawn(command, args, {
     stdio: "inherit",
@@ -38,8 +39,8 @@ if (needsInstall()) {
   await run("npm", "ci", "--include=dev", "--no-audit", "--no-fund");
 }
 
-if (!testing && existsSync(".env.local")) process.loadEnvFile(".env.local");
-const mode = testing ? "embedded" : (process.env.DATABASE_MODE ?? "embedded");
+if (!isolated && existsSync(".env.local")) process.loadEnvFile(".env.local");
+const mode = isolated ? "embedded" : (process.env.DATABASE_MODE ?? "embedded");
 if (!["embedded", "external"].includes(mode))
   throw Error("Expected DATABASE_MODE=embedded or external.");
 if (
@@ -50,12 +51,12 @@ if (
     "External mode requires a PostgreSQL DATABASE_URL in .env.local.",
   );
 process.env.DATABASE_MODE = mode;
-const local = mode === "embedded" ? await startDatabase(testing) : null;
+const local = mode === "embedded" ? await startDatabase(isolated) : null;
 if (local) process.env.DATABASE_URL = local.url;
 try {
   await run("prisma", "generate", "--no-hints");
   if (local) await run("prisma", "migrate", "deploy");
-  if (testing) await run("vitest", "run");
+  if (testing) await run("vitest", "run", ...process.argv.slice(3));
   else {
     if (local) {
       await run("tsx", "prisma/seed.ts");

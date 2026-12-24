@@ -14,9 +14,9 @@ function change<T>(
     const [event] = await tx.$queryRaw<
       { startsAt: Date; capacity: number }[]
     >`SELECT "startsAt",capacity FROM "Event" WHERE id = ${eventId} FOR UPDATE`;
-    if (!event) throw new AppError(404, "Event not found.");
+    if (!event) throw new AppError("EVENT_NOT_FOUND");
     if (event.startsAt.getTime() <= Date.now())
-      throw new AppError(409, "Registration has closed.");
+      throw new AppError("REGISTRATION_CLOSED");
     return write(tx, event.capacity);
   });
 }
@@ -33,11 +33,7 @@ export async function register(
       skipDuplicates: true,
       select: { id: true },
     });
-    if (!guest)
-      throw new AppError(
-        409,
-        "This email is already registered for this event.",
-      );
+    if (!guest) throw new AppError("EMAIL_REGISTERED");
     const ahead = await tx.registration.count({
       where: { eventId, id: { lt: guest.id } },
     });
@@ -57,8 +53,7 @@ export function cancel(
     const { count } = await tx.registration.deleteMany({
       where: { id, eventId, ownerHash },
     });
-    if (!count)
-      throw new AppError(404, "Registration unavailable in this browser.");
+    if (!count) throw new AppError("REGISTRATION_NOT_FOUND");
     // A promotion happened only if the new last seat was behind the removed row.
     const lastSeat = await tx.registration.findFirst({
       where: { eventId },

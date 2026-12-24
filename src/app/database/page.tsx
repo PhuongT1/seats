@@ -1,3 +1,4 @@
+import { positive } from "@/features/database/query";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Database } from "lucide-react";
@@ -8,10 +9,6 @@ import { inspectDatabase } from "@/features/database/inspector";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Database", robots: { index: false } };
 type Query = { event?: string; page?: string };
-function positive(value?: string) {
-  const n = Number(value);
-  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
-}
 export default async function DatabasePage({
   searchParams,
 }: {

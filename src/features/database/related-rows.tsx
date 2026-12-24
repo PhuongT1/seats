@@ -1,3 +1,4 @@
+import { EventPicker } from "./event-picker";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { Snapshot } from "./inspector";
@@ -12,24 +13,10 @@ export function RelatedRows({
   return (
     <section className="panel p-5 sm:p-7">
       <h2 className="heading">Explore related rows</h2>
-      <form action="/database" className="my-4 flex flex-wrap gap-2">
-        <select
-          aria-label="Event row"
-          name="event"
-          defaultValue={selected?.id}
-          key={selected?.id}
-          className="min-w-0 flex-1 rounded-xl border bg-white px-3 text-sm"
-        >
-          {events.map((e) => (
-            <option key={e.id} value={e.id}>
-              #{e.id} · {e.title}
-            </option>
-          ))}
-        </select>
-        <button className="rounded-xl bg-black px-4 py-3 text-sm font-bold text-white">
-          View rows
-        </button>
-      </form>
+      <EventPicker
+        id={selected?.id}
+        events={events.map(({ id, title }) => ({ id, title }))}
+      />
       {selected && (
         <>
           <div className="mb-4 flex flex-wrap justify-between gap-3 rounded-xl bg-stone-100 p-4 text-sm">

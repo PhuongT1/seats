@@ -18,8 +18,11 @@ async function call(
     body: JSON.stringify(data),
   });
   assert.equal(response.status, status, method + " " + path);
+  const payload = await response.json();
+  assert.equal(payload.success, response.ok);
+  assert.ok(payload.code);
   return {
-    json: await response.json(),
+    json: payload.data,
     cookie: response.headers.get("set-cookie")?.split(";")[0],
   };
 }

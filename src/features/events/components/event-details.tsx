@@ -42,17 +42,19 @@ export function EventDetails({
       <div className="grid items-start gap-6 lg:grid-cols-[1.65fr_1fr] lg:gap-8">
         <section className="min-w-0">
           <Cover index={event.cover} className="aspect-[2.12] rounded-[24px]" />
-          <h1 className="mb-3 mt-6 text-4xl font-bold leading-tight tracking-[-.055em] sm:text-5xl">
+          <h1 className="mb-3 mt-6 [overflow-wrap:anywhere] text-4xl font-bold leading-tight tracking-[-.055em] sm:text-5xl">
             {event.title}
           </h1>
           <Time iso={event.startsAt} full />
         </section>
         <Signup state={state} left={left} />
-        <GuestLists
-          guests={event.guests}
-          waiting={waiting}
-          setWaiting={setWaiting}
-        />
+        {!state.staleAfterWrite && (
+          <GuestLists
+            guests={event.guests}
+            waiting={waiting}
+            setWaiting={setWaiting}
+          />
+        )}
       </div>
     </>
   );

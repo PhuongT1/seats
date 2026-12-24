@@ -1,17 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { EventView, Guest } from "../events/event.types";
-import type { SignupResult, CancellationResult } from "./registration.types";
-import { send, errorText } from "@/lib/api-client";
+import { errorText, RequestError } from "@/lib/http/client";
+import { readEvent } from "../events/event.api";
+import { REFRESH_MS } from "../events/event.constants";
+import { joinEvent, cancelRegistration } from "./registration.api";
 export function useEvent(initial: EventView, now: number) {
   const [event, setEvent] = useState(initial);
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<"join" | "cancel" | null>(null);
+  const busy = pending !== null;
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [offline, setOffline] = useState(false);
+  const [staleAfterWrite, setStaleAfterWrite] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [closed, setClosed] = useState(Date.parse(initial.startsAt) <= now);
-  const path = "/api/events/" + event.id;
+
   useEffect(() => {
     if (busy || closed) return;
     const controller = new AbortController();
@@ -20,15 +24,11 @@ export function useEvent(initial: EventView, now: number) {
       if (document.hidden || pending) return;
       pending = true;
       try {
-        const response = await fetch(path, {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        if (!response.ok) throw Error();
-        const next: EventView = await response.json();
+        const next = await readEvent(event.id, controller.signal);
         if (controller.signal.aborted) return;
         setClosed(Date.parse(next.startsAt) <= Date.now());
         setOffline(false);
+        setStaleAfterWrite(false);
         if (JSON.stringify(event.guests) !== JSON.stringify(next.guests)) {
           const previous = new Set(
             event.guests.filter((g) => g.mine && g.position).map((g) => g.id),
@@ -48,27 +48,28 @@ export function useEvent(initial: EventView, now: number) {
         pending = false;
       }
     }
-    const timer = setInterval(refresh, 10000);
+    const timer = setInterval(refresh, REFRESH_MS.roster);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       controller.abort();
       clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [event, busy, closed, path]);
+  }, [event, busy, closed]);
 
   async function mutate(action: { form: HTMLFormElement } | { guest: Guest }) {
-    if (busy) return;
-    setBusy(true);
+    if (busy) return false;
+    setPending("form" in action ? "join" : "cancel");
     setMessage("");
     setError("");
-    const url = path + "/registrations";
+
     try {
       if ("form" in action) {
-        const { position } = await send<SignupResult>(
-          url,
-          Object.fromEntries(new FormData(action.form)),
-        );
+        const data = new FormData(action.form);
+        const { position } = await joinEvent(event.id, {
+          name: String(data.get("name")),
+          email: String(data.get("email")),
+        });
         action.form.reset();
         setWaiting(Boolean(position));
         setMessage(
@@ -77,8 +78,9 @@ export function useEvent(initial: EventView, now: number) {
             : "Your seat is confirmed!",
         );
       } else {
-        const { promoted } = await send<CancellationResult>(
-          url + "/" + action.guest.id,
+        const { promoted } = await cancelRegistration(
+          event.id,
+          action.guest.id,
         );
         setWaiting(false);
         setMessage(
@@ -89,25 +91,32 @@ export function useEvent(initial: EventView, now: number) {
       }
       // A failed refresh must not be reported as a failed registration.
       try {
-        const response = await fetch(path, { cache: "no-store" });
-        if (!response.ok) throw Error();
-        setEvent(await response.json());
+        setEvent(await readEvent(event.id));
         setOffline(false);
+        setStaleAfterWrite(false);
       } catch {
+        setStaleAfterWrite(true);
         setOffline(true);
       }
+      return true;
     } catch (err) {
+      if (err instanceof RequestError && err.code === "REGISTRATION_CLOSED")
+        setClosed(true);
       setError(errorText(err));
+      return false;
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
   return {
     event,
+    pending,
+    clearError: () => setError(""),
     busy,
     closed,
     error,
     offline,
+    staleAfterWrite,
     message,
     mutate,
     waiting,

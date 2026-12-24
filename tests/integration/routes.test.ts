@@ -1,0 +1,99 @@
+import { afterAll, expect, it, vi } from "vitest";
+import { db } from "@/lib/db";
+import { GET as list, POST as create } from "@/app/api/events/route";
+import { GET as detail } from "@/app/api/events/[id]/route";
+import { POST as join } from "@/app/api/events/[id]/registrations/route";
+import { DELETE as cancel } from "@/app/api/events/[id]/registrations/[registrationId]/route";
+const jar = vi.hoisted(() => new Map<string, string>());
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: (key: string) => ({ value: jar.get(key) }),
+    set: (key: string, value: string) => jar.set(key, value),
+  }),
+}));
+afterAll(() => db.$disconnect());
+const post = (data: unknown) =>
+  new Request("http://localhost/api/events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+const input = {
+  title: "Contract test",
+  capacity: 1,
+  startsAt: new Date(Date.now() + 86400000).toISOString(),
+};
+
+it("returns structured validation errors and handles unknown event IDs", async () => {
+  const invalid = await create(post({ ...input, capacity: 0 }));
+  expect(invalid.status).toBe(400);
+  expect(await invalid.json()).toMatchObject({
+    success: false,
+    code: "INVALID_INPUT",
+    fields: { capacity: expect.any(String) },
+  });
+  const missing = await detail(post({}), {
+    params: Promise.resolve({ id: "2147483647" }),
+  });
+  expect(missing.status).toBe(404);
+  expect(await missing.json()).toMatchObject({ code: "EVENT_NOT_FOUND" });
+});
+
+it("creates, lists, registers, scopes cancellation and promotes across sessions", async () => {
+  const response = await create(post(input));
+  expect(response.status).toBe(201);
+  const created = await response.json();
+  expect(created).toMatchObject({
+    success: true,
+    code: "EVENT_CREATED",
+    data: { id: expect.any(Number) },
+  });
+  const id = String(created.data.id);
+  const route = { params: Promise.resolve({ id }) };
+  const listing = await list();
+  expect(await listing.json()).toMatchObject({
+    code: "EVENTS_LISTED",
+    data: expect.arrayContaining([
+      expect.objectContaining({ ...input, total: 0 }),
+    ]),
+  });
+  const signup = (name: string) =>
+    join(post({ name, email: name + "@example.org" }), route);
+  const first = await signup("May");
+  expect(first.status).toBe(201);
+  const receipt = await first.json();
+  expect(receipt).toMatchObject({
+    code: "REGISTRATION_CREATED",
+    data: { position: 0 },
+  });
+  const key = jar.get("seats")!;
+  jar.clear();
+  const second = await signup("June");
+  const waiting = await second.json();
+  expect(waiting.data.position).toBe(1);
+  const duplicate = await signup("June");
+  expect(duplicate.status).toBe(409);
+  expect(await duplicate.json()).toMatchObject({ code: "EMAIL_REGISTERED" });
+  const remove = () =>
+    cancel(new Request("http://localhost", { method: "DELETE" }), {
+      params: Promise.resolve({
+        id,
+        registrationId: String(receipt.data.registrationId),
+      }),
+    });
+  expect((await remove()).status).toBe(404);
+  jar.set("seats", key);
+  const removed = await remove();
+  expect(await removed.json()).toEqual({
+    success: true,
+    code: "REGISTRATION_CANCELED",
+    data: { promoted: { id: waiting.data.registrationId, name: "June" } },
+  });
+  const read = await detail(new Request("http://localhost"), route);
+  expect(read.headers.get("cache-control")).toContain("no-store");
+  const payload = await read.json();
+  expect(payload.code).toBe("EVENT_FOUND");
+  expect(payload.data.guests).toEqual([
+    { name: "June", id: waiting.data.registrationId, position: 0, mine: false },
+  ]);
+});

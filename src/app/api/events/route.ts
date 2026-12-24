@@ -2,10 +2,10 @@ import {
   createEvent,
   listEvents,
 } from "@/features/events/server/event.service";
-import { body, respond } from "@/lib/http";
+import { body, respond } from "@/lib/http/server";
 export function GET() {
-  return respond(listEvents);
+  return respond("EVENTS_LISTED", listEvents);
 }
 export function POST(req: Request) {
-  return respond(async () => createEvent(await body(req)), 201);
+  return respond("EVENT_CREATED", async () => createEvent(await body(req)));
 }

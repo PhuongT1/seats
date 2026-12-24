@@ -1,7 +1,7 @@
 import { db } from "../../lib/db";
 import { waitlistPosition } from "../registrations/domain/queue";
 
-const pageSize = 20;
+import { pageWindow } from "./query";
 
 // The inspector only reads application tables. Never expose connection details,
 // emails, session digests or a user-supplied SQL statement.
@@ -37,16 +37,14 @@ export async function inspectDatabase(
         events.find((e) => e._count.registrations > e.capacity) ??
         events[0];
       const total = selected?._count.registrations ?? 0;
-      const pages = Math.max(1, Math.ceil(total / pageSize));
-      const current = Math.min(page, pages);
-      const skip = (current - 1) * pageSize;
+      const { pages, current, skip, take } = pageWindow(total, page);
       const rows = selected
         ? await tx.registration.findMany({
             where: { eventId: selected.id },
             select: { id: true, eventId: true, name: true, createdAt: true },
             orderBy: { id: "asc" },
             skip,
-            take: pageSize,
+            take,
           })
         : [];
       return {

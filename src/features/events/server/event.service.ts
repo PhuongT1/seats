@@ -33,7 +33,7 @@ export async function getEvent(
       },
     },
   });
-  if (!event) throw new AppError(404, "Event not found.");
+  if (!event) throw new AppError("EVENT_NOT_FOUND");
   const { registrations, startsAt, ...fields } = event;
   return {
     ...fields,

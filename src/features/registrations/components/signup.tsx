@@ -1,3 +1,5 @@
+import { PendingButton } from "@/components/pending-button";
+import { GUEST_LIMITS } from "../registration.constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowRight, LockKeyhole, Ticket } from "lucide-react";
@@ -13,75 +15,97 @@ export function Signup({
   state: ReturnType<typeof useEvent>;
   left: number;
 }) {
-  const { event, closed, busy, offline, error, message, mutate } = state;
+  const {
+    event,
+    closed,
+    busy,
+    pending,
+    clearError,
+    offline,
+    error,
+    message,
+    mutate,
+  } = state;
   const [selected, select] = useState<Guest | null>(null);
   const mine = event.guests.filter((g) => g.mine);
   return (
     <aside className="panel min-w-0 p-6 sm:p-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-      <EventCapacity
-        capacity={event.capacity}
-        total={event.guests.length}
-        closed={closed}
-      />{" "}
-      <h2 className="heading">
-        {closed
-          ? "Registration closed"
-          : left
-            ? "Reserve a seat"
-            : "Join the waitlist"}
-      </h2>
-      <p className="muted mt-1">
-        {closed
-          ? "This event has started."
-          : left
-            ? "Enter your details to save your spot."
-            : "You’ll move up automatically when a seat opens."}
-      </p>
-      {!closed && (
-        <form
-          className="mt-6 grid gap-5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void mutate({ form: e.currentTarget });
-          }}
-        >
-          <label>
-            Full name
-            <Input
-              autoComplete="name"
-              name="name"
-              placeholder="Alex Morgan"
-              maxLength={60}
-              required
-            />
-          </label>
-          <label>
-            Email address
-            <Input
-              autoComplete="email"
-              type="email"
-              name="email"
-              placeholder="alex@example.com"
-              maxLength={254}
-              required
-            />
-          </label>
-          <Button disabled={busy} size="lg">
-            {busy ? "Saving…" : left ? "Reserve my seat" : "Join waitlist"}
-            <ArrowRight size={18} />
-          </Button>
-          <small className="flex items-center gap-2 text-xs text-stone-600">
-            <LockKeyhole size={15} className="shrink-0" />
-            Email stays private. Cancel in this browser.
-          </small>
-        </form>
+      {!state.staleAfterWrite && (
+        <>
+          <EventCapacity
+            capacity={event.capacity}
+            total={event.guests.length}
+            closed={closed}
+          />{" "}
+          <h2 className="heading">
+            {closed
+              ? "Registration closed"
+              : left
+                ? "Reserve a seat"
+                : "Join the waitlist"}
+          </h2>
+          <p className="muted mt-1">
+            {closed
+              ? "This event has started."
+              : left
+                ? "Enter your details to save your spot."
+                : "You’ll move up automatically when a seat opens."}
+          </p>
+          {!closed && (
+            <form
+              aria-busy={pending === "join"}
+              className="mt-6 grid min-w-0 gap-5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void mutate({ form: e.currentTarget });
+              }}
+            >
+              <label>
+                Full name
+                <Input
+                  disabled={busy}
+                  autoComplete="name"
+                  name="name"
+                  placeholder="Alex Morgan"
+                  maxLength={GUEST_LIMITS.name}
+                  required
+                />
+              </label>
+              <label>
+                Email address
+                <Input
+                  disabled={busy}
+                  autoComplete="email"
+                  type="email"
+                  name="email"
+                  placeholder="alex@example.com"
+                  maxLength={GUEST_LIMITS.email}
+                  required
+                />
+              </label>
+              <PendingButton
+                pending={pending === "join"}
+                pendingText={left ? "Reserving…" : "Joining…"}
+                disabled={busy}
+                size="lg"
+              >
+                {left ? "Reserve my seat" : "Join waitlist"}
+                <ArrowRight size={18} />
+              </PendingButton>
+              <small className="flex items-center gap-2 text-xs text-stone-600">
+                <LockKeyhole size={15} className="shrink-0" />
+                Email stays private. Cancel in this browser.
+              </small>
+            </form>
+          )}
+        </>
       )}
       {offline && (
         <p role="alert" className="muted mt-3">
           Couldn’t refresh. Retrying shortly.
         </p>
       )}
-      {error && (
+      {error && !selected && (
         <p role="alert" className="mt-4 text-sm text-red-700">
           {error}
         </p>
@@ -93,50 +117,75 @@ export function Signup({
           </p>
         )}
       </div>
-      {mine.map((g) => (
-        <div
-          key={g.id}
-          className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t pt-4"
-        >
-          <div className="min-w-0">
-            <strong className="block text-sm [overflow-wrap:anywhere]">
-              {g.name}
-            </strong>
-            <span className="muted flex items-center gap-1">
-              <Ticket size={16} />
-              {g.position ? "Waitlist #" + g.position : "Confirmed"}
-            </span>
+      {!state.staleAfterWrite &&
+        mine.map((g) => (
+          <div
+            key={g.id}
+            className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t pt-4"
+          >
+            <div className="min-w-0">
+              <strong className="block text-sm [overflow-wrap:anywhere]">
+                {g.name}
+              </strong>
+              <span className="muted flex items-center gap-1">
+                <Ticket size={16} />
+                {g.position ? "Waitlist #" + g.position : "Confirmed"}
+              </span>
+            </div>
+            {!closed && (
+              <button
+                className="text-sm font-semibold text-red-700"
+                disabled={busy}
+                onClick={() => {
+                  clearError();
+                  select(g);
+                }}
+              >
+                Cancel registration
+              </button>
+            )}
           </div>
-          {!closed && (
-            <button
-              className="text-sm font-semibold text-red-700"
-              disabled={busy}
-              onClick={() => select(g)}
-            >
-              Cancel registration
-            </button>
-          )}
-        </div>
-      ))}
+        ))}
       {selected && (
-        <Modal title="Cancel registration?" close={() => select(null)}>
+        <Modal
+          title="Cancel registration?"
+          busy={busy}
+          close={() => {
+            clearError();
+            select(null);
+          }}
+        >
           <p className="mb-7 [overflow-wrap:anywhere]">
             {selected.name} will lose their spot. Registering again puts them at
             the end of the line.
           </p>
+          {error && (
+            <p role="alert" className="text-sm text-red-700">
+              {error}
+            </p>
+          )}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="secondary" onClick={() => select(null)}>
+            <Button
+              disabled={busy}
+              variant="secondary"
+              onClick={() => {
+                clearError();
+                select(null);
+              }}
+            >
               Go back
             </Button>
-            <Button
+            <PendingButton
+              pending={pending === "cancel"}
+              pendingText="Canceling…"
+              disabled={closed}
               variant="destructive"
-              onClick={() => {
-                select(null);
-                void mutate({ guest: selected });
+              onClick={async () => {
+                if (await mutate({ guest: selected })) select(null);
               }}
             >
               Yes, cancel
-            </Button>
+            </PendingButton>
           </div>
         </Modal>
       )}

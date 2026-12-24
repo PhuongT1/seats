@@ -28,6 +28,8 @@ docker compose up --build
 
 Use the same URL. The app waits for database readiness before migration and seeding. The database has no published port. Its named volume survives `docker compose down`. The default credential is only for this local demo. Docker was unavailable on the development machine, so Compose verification is configured in CI and pending a run.
 
+[Create dialog on desktop](docs/create-event.png) · [Pending cancellation on mobile](docs/cancel-loading.png)
+
 ## Try it in a minute
 
 1. Create an event with **one seat** and a future start time. Copy its link.
@@ -94,6 +96,10 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 
 ## HTTP interface
 
+[Contributor guide and test matrix](CONTRIBUTING.md) · [Response codes and migration notes](docs/api.md) · [AI instructions](AGENTS.md)
+
+The five endpoints now return `{ success: true, code, data }` or `{ success: false, code, message, fields? }`. Clients using the prototype's bare responses must read `data` on success.
+
 | Method and path | Result |
 | --- | --- |
 | GET /api/events | Events ordered by start time with registration totals |
@@ -107,22 +113,25 @@ Use JSON for POST requests. Validation errors return 400, unavailable resources 
 ## Verification
 
 ```sh
-npm test
-npm run typecheck
-npm run build
+npm run check
+# Optional browser suite in a checkout without another Next dev process
+npx playwright install chromium
+npm run test:ui
 ```
 
-The eleven Vitest cases use schema validation and an isolated temporary PostgreSQL cluster. They cover invalid input, email normalization, concurrent duplicate attempts, 20 contenders for one seat, waitlist gaps and rejoining, cancellation scope and privacy, the start-time cutoff, repeated cancellation, simultaneous signup and cancellation, and inspector pagination and privacy. These tests target mistakes a happy-path form submission would miss.
+The check command runs Vitest unit and isolated PostgreSQL integration tests, ESLint, TypeScript and a production build. The tests include 20 contenders for one seat, duplicate email races, promotion, ownership, privacy and response decoding. Playwright exercises desktop and mobile layouts and holds requests open to check pending states. See the [test matrix](CONTRIBUTING.md#acceptance-checks).
 
 The CI workflow also runs `node scripts/smoke.mjs` against a disposable Compose instance. This creates an event and checks real HTTP status codes, cookies, unauthorized cancellation and promotion. Browser checks during development covered a 375px viewport, a UTC server with different browser timezones, reload persistence and promotion across two sessions.
 
 ## AI usage
 
-I used Codex for implementation, tests and documentation. Two decisions changed the direction of the initial AI proposal.
+I used Codex for implementation, tests and documentation. Three decisions changed the direction of the initial AI proposal.
 
 1. **Frontend and scope.** Codex first built a dependency-free JavaScript page. I compared that solution with the role description and asked for a React or Next.js interface that better reflected my frontend experience. The revised version uses Next.js, TypeScript and Tailwind. Keeping the REST routes in the same project preserved single-command startup.
 2. **Database choice.** The first version serialized writes with SQLite. After comparing the exercise with the job's emphasis on PostgreSQL and transactions, I chose the proposed PostgreSQL revision. A row lock per event and a real database contention test make the concurrency decision explicit. Deriving positions also avoids the separate status updates suggested in the earlier design.
 
+3. **Dialog visibility.** I spotted the transparent create dialog in Chrome and asked for a visual check of each feature. A passing click test could miss unreadable controls. Codex made the Tailwind configuration explicit, added opaque surfaces and tested computed colors, disabled controls and pending labels in Chrome.
+
 **What was checked.** I compared the proposed submission with the original PDF, especially the distinction between AI-generated changes and personal review. The automated and Chrome checks above were run by Codex. During the prototype, server tests passed despite a broken browser script. Opening the actual page exposed the error. The revised app was also checked through Chrome after the production build.
 
-**Time.** Approximately 35 minutes of AI-assisted implementation, verification and documentation across multiple work sessions, excluding gaps between them and any subsequent personal review.
+**Time.** Approximately 45 minutes of AI-assisted implementation, verification and documentation across multiple work sessions, excluding gaps between them and any subsequent personal review.
