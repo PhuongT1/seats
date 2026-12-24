@@ -2,18 +2,19 @@
 import { useState } from "react";
 import { CalendarDays, ArrowDownWideNarrow } from "lucide-react";
 import { PendingButton } from "@/components/pending-button";
-import type { DirectoryPage } from "../event.types";
+import { PERIOD, SORT, DEFAULT_FILTER } from "../event.constants";
 import type { DirectoryFilter } from "../paging";
 import { useDirectory } from "../use-directory";
 import { EventCard } from "./event-card";
 
-export function Directory({ initial }: { initial: DirectoryPage }) {
-  const [filter, setFilter] = useState<DirectoryFilter["period"]>("Upcoming");
-  const [sort, setSort] = useState<DirectoryFilter["sort"]>("Newest");
-  const query = useDirectory(
-    { period: filter, sort: filter === "Past" ? "Newest" : sort },
-    initial,
+export function Directory() {
+  const [filter, setFilter] = useState<DirectoryFilter["period"]>(
+    DEFAULT_FILTER.period,
   );
+  const [sort, setSort] = useState<DirectoryFilter["sort"]>(
+    DEFAULT_FILTER.sort,
+  );
+  const query = useDirectory({ period: filter, sort });
   const visible = query.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <>
@@ -22,7 +23,7 @@ export function Directory({ initial }: { initial: DirectoryPage }) {
           Explore events<span className="text-[#f95431]">.</span>
         </h1>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          {filter === "Upcoming" && (
+          {filter === PERIOD.UPCOMING && (
             <label className="flex items-center gap-1.5 rounded-full border bg-white px-2 min-[360px]:px-3 py-2 text-sm">
               <ArrowDownWideNarrow size={16} aria-hidden />
               <select
@@ -30,16 +31,20 @@ export function Directory({ initial }: { initial: DirectoryPage }) {
                 className="bg-white font-semibold"
                 value={sort}
                 onChange={(e) =>
-                  setSort(e.target.value === "Soonest" ? "Soonest" : "Newest")
+                  setSort(
+                    Object.values(SORT).find((s) => s === e.target.value) ??
+                      DEFAULT_FILTER.sort,
+                  )
                 }
               >
-                <option>Newest</option>
-                <option>Soonest</option>
+                {Object.values(SORT).map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
               </select>
             </label>
           )}
           <div className="flex rounded-full bg-[#eeefea] p-1">
-            {(["Upcoming", "Past"] as const).map((tab) => (
+            {Object.values(PERIOD).map((tab) => (
               <button
                 key={tab}
                 className="tab"
@@ -65,7 +70,11 @@ export function Directory({ initial }: { initial: DirectoryPage }) {
       )}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {visible.map((event) => (
-          <EventCard key={event.id} event={event} closed={filter === "Past"} />
+          <EventCard
+            key={event.id}
+            event={event}
+            closed={filter === PERIOD.PAST}
+          />
         ))}
       </div>
       {query.isError && (
@@ -100,7 +109,7 @@ export function Directory({ initial }: { initial: DirectoryPage }) {
           <CalendarDays size={36} />
           <h2 className="heading">No {filter.toLowerCase()} events</h2>
           <p className="muted">
-            {filter === "Past"
+            {filter === PERIOD.PAST
               ? "Events move here once they start."
               : "Create an event to get things started."}
           </p>

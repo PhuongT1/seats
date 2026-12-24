@@ -1,6 +1,6 @@
 # Seats API
 
-The [contract](../src/lib/http/contract.ts) owns statuses, stable codes and default messages. [Server helpers](../src/lib/http/server.ts) serialize responses. The [browser client](../src/lib/http/client.ts) uses a single [Axios instance](https://axios-http.com/docs/instance) with a 15 second timeout. It checks status, code and Zod payload together. Server-rendered pages call the same services directly.
+The [contract](../src/lib/http/contract.ts) owns statuses, stable codes and default messages. [Server helpers](../src/lib/http/server.ts) serialize responses. The [browser client](../src/lib/http/client.ts) uses a single [Axios instance](https://axios-http.com/docs/instance) with a 15 second timeout. It checks status, code and Zod payload together. [Browser services](../src/services) are the only callers of the shared HTTP client. SSR prefetch reads from backend services directly within the request. Query keys contain no credentials.
 
 **Migration from the original prototype.** These five handlers now wrap successful results in data. A client reading the previous bare JSON must migrate together with the server. For a future published endpoint, keep the old contract available during a breaking migration.
 
@@ -39,6 +39,6 @@ Use RequestError.code for branching. NETWORK_ERROR, TIMEOUT and INVALID_RESPONSE
 
 The previous directory array moved to **data.items**. The detail response now contains a window of guests. Use **data.total** for attendance and capacity calculations. Clients relying on an unbounded array must migrate.
 
-- GET /api/events?period=Upcoming&sort=Newest returns up to six summaries. Pass nextCursor as cursor with the same filters until it is null. Soonest breaks ties by ascending ID. Past always sorts by descending start time and ID.
+- GET /api/events?period=Upcoming&sort=Newest returns up to six summaries. Pass nextCursor as cursor with the same filters until it is null. Soonest breaks ties by ascending ID. Events enter Past when startsAt is less than or equal to the server time. Past always sorts by descending start time and ID.
 - GET /api/events/3?attendees=2&waitlist=1&personal=1 returns up to 12 people for each public tab plus up to four personal entries. Page numbers start at one and clamp to the last available page. Read the effective numbers from pages. Personal entries can also appear in guests. Never add the two counts.
 - Unknown or repeated query keys and non-positive page or cursor values return INVALID_INPUT. A cursor is the ID of the last visible event. The first page has no cursor.

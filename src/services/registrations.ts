@@ -1,8 +1,12 @@
+import { SUCCESS, METHOD } from "@/lib/http/contract";
 import { z } from "zod";
 import { request } from "@/lib/http/client";
-import { eventPath } from "../events/event.api";
-import type { SignupResult, CancellationResult } from "./registration.types";
-import type { registrationSchema } from "./registration.schema";
+import { eventPath } from "@/features/events/event.constants";
+import type {
+  SignupResult,
+  CancellationResult,
+} from "@/features/registrations/registration.types";
+import type { registrationSchema } from "@/features/registrations/registration.schema";
 const registrations = (eventId: number) =>
   eventPath(eventId) + "/registrations";
 export function joinEvent(
@@ -10,9 +14,9 @@ export function joinEvent(
   input: z.input<typeof registrationSchema>,
 ) {
   return request<SignupResult>({
-    method: "POST",
+    method: METHOD.POST,
     path: registrations(id),
-    expected: "REGISTRATION_CREATED",
+    expected: SUCCESS.REGISTRATION_CREATED,
     data: input,
     schema: z.object({
       registrationId: z.int().positive(),
@@ -22,9 +26,9 @@ export function joinEvent(
 }
 export function cancelRegistration(id: number, guestId: number) {
   return request<CancellationResult>({
-    method: "DELETE",
+    method: METHOD.DELETE,
     path: registrations(id) + "/" + guestId,
-    expected: "REGISTRATION_CANCELED",
+    expected: SUCCESS.REGISTRATION_CANCELED,
     schema: z.object({
       promoted: z
         .object({ id: z.int().positive(), name: z.string() })

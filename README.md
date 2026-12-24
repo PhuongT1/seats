@@ -10,7 +10,7 @@ A small event signup app with a first-in, first-out waitlist. Organizers set a c
 
 ## Run
 
-From the repository root, choose one option. Both start with six sample events and persist their data independently.
+From the repository root, choose one option. Both start with six upcoming events and one past event and persist their data independently.
 
 **Recommended for reviewers** — With Node.js 22.13+ or 24 LTS and npm on your machine, run this single command as a regular user. No separate install, database setup, Docker, API keys or environment files are needed. The first launch requires internet access. Tested on macOS with Node 22.23.1.
 
@@ -37,6 +37,8 @@ Use the same URL. The app waits for database readiness before migration and seed
 1. Create an event with **one seat** and a future start time. Copy its link.
 2. Register in a normal window. Open the link in a private window and use a different email. The second person sees **Waitlist #1**.
 3. Cancel the first registration. In the private window the second person becomes **Confirmed** on the next refresh, within about ten seconds while visible. The change is committed immediately on the server.
+
+**Check the archive.** Open [Past](docs/past.png) to find Sunset Sketch Club. An event moves there when the server clock reaches its start time. There is no end time in the brief. The attendee list stays visible while signup and cancellation close. Existing embedded databases containing the original Sunrise Hiking Club seed gain the archive example on the next startup.
 
 Sample attendees belong to no real browser. Create your own registration to try cancellation. The cover picker is the optional extra. Distinct artwork makes events easier to recognize without adding uploads or external storage.
 
@@ -100,6 +102,8 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 
 **Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Soonest orders by start time and then ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The directory returns at most six cards. Its initial page is server-rendered and React Query caches pages separately by filter and sort.
 
+**Data flow.** The directory and event page prefetch into a request-local QueryClient and hydrate React Query in the browser. Server reads call the backend services in process. Browser reads and writes use [frontend services](src/services) through query and mutation hooks. The tests check that hydration avoids an immediate second API read and that two browser sessions cannot share ownership data.
+
 **Rosters.** Public tabs show 12 people per page. This browser’s registrations have a separate four-row page so cancellation remains available outside the visible roster. PostgreSQL reads totals and pages from a single repeatable-read snapshot. Queue positions use the global rank before filtering by browser. The count includes all pages. A later cancellation can move people between pages.
 
 **Forms.** React Hook Form validates on submit and rechecks edits. The client converts a local start time to UTC and shares Zod rules with the server. The service validates every write independently. A failed post-write refresh preserves the receipt and hides stale counts until a successful read.
@@ -144,4 +148,4 @@ I used Codex for implementation, tests and documentation. Three decisions change
 
 **What was checked.** I compared the proposed submission with the original PDF, especially the distinction between AI-generated changes and personal review. The automated and Chrome checks above were run by Codex. During the prototype, server tests passed despite a broken browser script. Opening the actual page exposed the error. The revised app was also checked through Chrome after the production build.
 
-**Time.** Approximately 60 minutes of AI-assisted implementation, verification and documentation across multiple work sessions, excluding gaps between them and any subsequent personal review.
+**Time.** Approximately 70 minutes of AI-assisted implementation, verification and documentation across multiple work sessions, excluding gaps between them and any subsequent personal review.

@@ -9,11 +9,12 @@ Use the smallest set of files that owns the behavior. For example, follow [regis
 | Location under src | Responsibility |
 | --- | --- |
 | app/api/.../route.ts | Read route parameters, check origin, resolve session, call one service inside respond. |
-| app/.../page.tsx | Compose server reads and client components. Use services directly for server renders. |
+| app/.../page.tsx | Use the event prefetch module and HydrationBoundary for interactive pages. The local database inspector is server-rendered. |
 | features/&lt;feature&gt;/domain/ | Pure rules such as waitlistPosition. No framework, network or database imports. |
-| features/&lt;feature&gt;/server/*.service.ts | Parse inputs, enforce ownership, own transactions and select public fields. |
+| features/&lt;feature&gt;/server/*.service.ts | Compose services against EventStore or WithQueue. Keep queue decisions in registration.workflow.ts. |
+| features/&lt;feature&gt;/server/*.postgres.ts | Own Prisma access, transaction scope and database locking. |
 | features/&lt;feature&gt;/*.schema.ts, *.types.ts, *.constants.ts | Keep wire validation, type contracts and named limits with their owner. Infer inputs from schemas. |
-| features/&lt;feature&gt;/*.api.ts | Declare relative paths, methods, expected codes and Zod result schemas. Call request from lib/http/client. |
+| services/*.ts | Declare relative paths, methods, expected codes and Zod result schemas. Call request from lib/http/client. |
 | features/&lt;feature&gt;/components/ and use-*.ts | Render the workflow and coordinate async state. |
 | components/ui and components | Keep generic controls in ui and shared interactions such as Modal and PendingButton in components. |
 | lib/http | Own transport, status mappings and serialization. See the [contract](docs/api.md). |
@@ -39,7 +40,17 @@ For interactive changes stop the local Next dev process in that checkout, instal
 
 ## Client data and forms
 
-- Keep Axios and response decoding inside the HTTP boundary. Feature hooks own React Query keys. Include every filter, sort and page in the key. Forward AbortSignal to reads. Seed the matching first query from the server render.
+- Keep Axios and response decoding inside the HTTP boundary. Feature hooks own React Query keys. Include every filter, sort and page in the key. Forward AbortSignal to reads. Use event.queries.ts for shared keys and never reuse a server QueryClient across requests. Propagate cached prefetch errors to the page boundary.
 - Use useInfiniteQuery for append-only navigation and useQuery for a replaceable page. Keep totals separate from page lengths. After writes, invalidate affected lists and refresh the active detail. Test an interrupted refresh separately from a failed write.
 - Use React Hook Form, zodResolver and FormField for text input. Validate on submission and revalidate edits. Keep field errors linked to the input and focus the first invalid field. Preserve submitted values until a successful response.
 - Integration files share a disposable cluster and run sequentially. Race tests still issue concurrent requests within one case. Verify narrow layouts at 320 and 375 pixels, and desktop at 1440 pixels.
+
+
+## Reviewing an API change
+
+1. Define the status and message in lib/http/contract.ts. Use SUCCESS, FAILURE and METHOD in production code. Keep wire literals in contract tests to detect accidental renaming.
+2. Add the request to [services](src/services) and import it from a feature hook. Components consume hooks. Use useMutation for every write. Cancel obsolete reads before a write, invalidate the relevant cache keys after success and keep a failed read distinct from a failed write.
+3. Use PERIOD, SORT, DEFAULT_FILTER and FIRST_PAGES for directory and roster defaults. Test cache keys when adding a filter or a page dimension. Use [server prefetch](src/features/events/server/prefetch.ts) for the initial data and avoid serializing private fields.
+4. Test queue policy with a stub LockedQueue. Test transaction boundaries and ownership with the PostgreSQL adapter. ESLint restricts direct imports of the transport, service modules and Prisma.
+
+Implementation references include [TanStack SSR](https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr) and [mutation invalidation](https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations).

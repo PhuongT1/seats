@@ -1,29 +1,35 @@
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
+import {
+  useQuery,
+  keepPreviousData,
+  useIsMutating,
+} from "@tanstack/react-query";
 import { useState } from "react";
-import type { EventView } from "../events/event.types";
-import { readEvent } from "../events/event.api";
-import { REFRESH_MS } from "../events/event.constants";
+import { readEvent } from "@/services/events";
+import { FIRST_PAGES, REFRESH_MS } from "../events/event.constants";
+import { eventKeys } from "../events/event.queries";
 import type { RosterPages } from "../events/paging";
 
-export function useRoster(initial: EventView, paused: boolean) {
-  const [pages, setPages] = useState(initial.pages);
+export function useRoster(id: number) {
+  const [pages, setPages] = useState<RosterPages>(FIRST_PAGES);
+  const writing =
+    useIsMutating({ mutationKey: eventKeys.registrations(id) }) > 0;
   const query = useQuery({
-    queryKey: ["roster", initial.id, pages],
-    queryFn: ({ signal }) => readEvent(initial.id, pages, signal),
-    initialData: pages === initial.pages ? initial : undefined,
+    queryKey: eventKeys.roster(id, pages),
+    queryFn: ({ signal }) => readEvent(id, pages, signal),
     placeholderData: keepPreviousData,
-    enabled: !paused,
+    refetchOnWindowFocus: writing ? false : "always",
+    refetchOnReconnect: !writing,
     refetchInterval: (q) =>
-      q.state.data &&
-      Date.parse(q.state.data.startsAt) <= Date.now() &&
-      !q.state.error
+      writing ||
+      (q.state.data &&
+        Date.parse(q.state.data.startsAt) <= Date.now() &&
+        !q.state.error)
         ? false
         : REFRESH_MS.roster,
     networkMode: "always",
   });
-  const event = query.data ?? initial;
   function go(section: keyof RosterPages, page: number) {
-    setPages({ ...event.pages, [section]: page });
+    setPages({ ...(query.data?.pages ?? pages), [section]: page });
   }
-  return { query, event, go };
+  return { query, go };
 }

@@ -133,3 +133,30 @@ it("paginates by creation ID, keeps equal start times stable, and rejects ambigu
   for (const q of ["cursor=-1", "period=Private", "sort=Soonest&sort=Newest"])
     expect((await get(q)).status).toBe(400);
 });
+
+it("moves events into Past at the cutoff and orders by latest start", async () => {
+  const ids: number[] = [];
+  for (const minutes of [4, 1, 2]) {
+    const row = await db.event.create({
+      data: { ...input, startsAt: new Date(Date.now() - minutes * 60000) },
+    });
+    ids.push(row.id);
+  }
+  const response = await list(
+    new Request("http://localhost/api/events?period=Past"),
+  );
+  const { data } = await response.json();
+  expect(data.items.slice(0, 3).map((row: { id: number }) => row.id)).toEqual([
+    ids[1],
+    ids[2],
+    ids[0],
+  ]);
+  const upcoming = await list(
+    new Request("http://localhost/api/events?period=Upcoming"),
+  );
+  expect(
+    (await upcoming.json()).data.items.every(
+      (row: { id: number }) => !ids.includes(row.id),
+    ),
+  ).toBe(true);
+});

@@ -1,3 +1,5 @@
+import { RequestError } from "./request-error";
+import { type METHOD, CLIENT_ERROR } from "@/lib/http/contract";
 import axios from "axios";
 import { z } from "zod";
 import {
@@ -8,18 +10,6 @@ import {
   type SuccessCode,
 } from "./contract";
 
-type ClientCode =
-  FailureCode | "NETWORK_ERROR" | "TIMEOUT" | "INVALID_RESPONSE";
-export class RequestError extends Error {
-  constructor(
-    readonly code: ClientCode,
-    message: string,
-    readonly status?: number,
-    readonly fields?: Record<string, string>,
-  ) {
-    super(message);
-  }
-}
 const transport = axios.create({
   baseURL: "/api",
   timeout: API_TIMEOUT_MS,
@@ -34,7 +24,7 @@ const failure = z.object({
   fields: z.record(z.string(), z.string()).optional(),
 });
 type RequestOptions<T> = {
-  method: "GET" | "POST" | "DELETE";
+  method: (typeof METHOD)[keyof typeof METHOD];
   path: string;
   expected: SuccessCode;
   schema: z.ZodType<T>;
@@ -73,7 +63,7 @@ export async function request<T>({
       .safeParse(response.data);
     if (response.status !== successStatus[expected] || !parsed.success)
       throw new RequestError(
-        "INVALID_RESPONSE",
+        CLIENT_ERROR.INVALID_RESPONSE,
         "Unexpected response. Refresh the page and try again.",
         response.status,
       );
@@ -85,17 +75,12 @@ export async function request<T>({
       ["ECONNABORTED", "ETIMEDOUT"].includes(error.code ?? "")
     )
       throw new RequestError(
-        "TIMEOUT",
+        CLIENT_ERROR.TIMEOUT,
         "Request timed out. Refresh to check the result before trying again.",
       );
     throw new RequestError(
-      "NETWORK_ERROR",
+      CLIENT_ERROR.NETWORK_ERROR,
       "Connection lost. Check your connection and refresh before retrying.",
     );
   }
-}
-export function errorText(error: unknown) {
-  if (!(error instanceof RequestError))
-    return "Unable to complete request. Try again.";
-  return Object.values(error.fields ?? {})[0] ?? error.message;
 }

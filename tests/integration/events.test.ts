@@ -175,3 +175,27 @@ it("bounds the explorer event picker and resolves a direct event link", async ()
   expect(first.events).toHaveLength(20);
   expect(first.events.some((row) => row.id === id)).toBe(false);
 });
+
+it("prefetch isolates two browser sessions and never serializes private fields", async () => {
+  const { prefetchEvent } = await import("@/features/events/server/prefetch");
+  const id = await setup();
+  const owner = "e".repeat(64);
+  await register(id, owner, guest("Jane"));
+  const [mine, other] = await Promise.all([
+    prefetchEvent(id, owner),
+    prefetchEvent(id, null),
+  ]);
+  expect(mine.queries[0].state.data).toMatchObject({
+    personalTotal: 1,
+    guests: [{ mine: true }],
+  });
+  expect(other.queries[0].state.data).toMatchObject({
+    personalTotal: 0,
+    guests: [{ mine: false }],
+  });
+  expect(JSON.stringify(mine)).not.toContain(owner);
+  expect(JSON.stringify(mine)).not.toContain("@example.org");
+  await expect(prefetchEvent(2147483647, null)).rejects.toMatchObject({
+    code: "EVENT_NOT_FOUND",
+  });
+});

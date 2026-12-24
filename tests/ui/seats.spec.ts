@@ -38,7 +38,7 @@ async function pending(page: Page, label: string) {
   await expect(button.locator("svg")).toBeVisible();
 }
 
-test("directory, empty state and local database selection", async ({
+test("directory, archived event and local database selection", async ({
   page,
 }) => {
   await page.goto("/");
@@ -46,8 +46,15 @@ test("directory, empty state and local database selection", async ({
   await expect(page.getByText("Sunrise Hiking Club")).toBeVisible();
   await capture(page, "directory");
   await page.getByRole("button", { name: "Past" }).click();
-  await expect(page.getByText("No past events")).toBeVisible();
-  await capture(page, "empty");
+  await expect(page.getByText("Sunset Sketch Club")).toBeVisible();
+  await expect(page.getByText("Closed", { exact: true })).toBeVisible();
+  await capture(page, "past");
+  await page.getByText("Sunset Sketch Club").click();
+  await expect(
+    page.getByRole("heading", { name: "Registration closed" }),
+  ).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.locator("ol li")).toHaveCount(6);
   await page.getByRole("link", { name: "Database" }).click();
   await expect(page.getByText("Waitlist #2")).toBeVisible();
   await page.getByRole("combobox").selectOption("1");
@@ -304,4 +311,38 @@ test("small phones keep navigation and the inspector inside the viewport", async
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await capture(page, "small-" + name);
   }
+});
+
+test("server hydration avoids duplicate API reads and an empty archive is recoverable", async ({
+  page,
+}) => {
+  const reads: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "GET" && request.url().includes("/api/events"))
+      reads.push(request.url());
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(page.locator("main h2").first()).toBeVisible();
+  await page.goto("/events/3", { waitUntil: "networkidle" });
+  await expect(
+    page.getByRole("heading", { name: "Clay & Coffee" }),
+  ).toBeVisible();
+  expect(reads).toEqual([]);
+  await page.getByRole("link", { name: "All events" }).click();
+  await page.route(
+    "**/api/events?period=Past*",
+    (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          code: "EVENTS_LISTED",
+          data: { items: [], nextCursor: null },
+        },
+      }),
+    { times: 1 },
+  );
+  await page.getByRole("button", { name: "Past" }).click();
+  await expect(page.getByText("No past events")).toBeVisible();
+  await page.getByRole("button", { name: "Upcoming" }).click();
+  await expect(page.getByLabel("Sort events")).toHaveValue("Newest");
 });

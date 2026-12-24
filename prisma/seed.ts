@@ -25,29 +25,67 @@ const names = [
   "Ari Mai",
   "An Do",
 ];
+const archiveTitle = "Sunset Sketch Club";
+function sample(
+  title: string,
+  capacity: number,
+  count: number,
+  cover: number,
+  days: number,
+  hour: number,
+) {
+  const startsAt = new Date();
+  startsAt.setUTCDate(startsAt.getUTCDate() + days);
+  startsAt.setUTCHours(hour, 30, 0, 0);
+  return {
+    title,
+    startsAt,
+    capacity,
+    cover,
+    registrations: {
+      create: names
+        .slice(0, count)
+        .map((name, i) => ({
+          name,
+          email: "guest" + i + "@example.org",
+          ownerHash: "sample",
+        })),
+    },
+  };
+}
 async function seed() {
-  if (await db.event.count()) return;
-  await db.$transaction(
-    samples.map(([title, capacity, count], cover) => {
-      const startsAt = new Date();
-      startsAt.setUTCDate(startsAt.getUTCDate() + 3 + cover * 2);
-      startsAt.setUTCHours([23, 12, 2, 7, 13, 23][cover], 30, 0, 0);
-      return db.event.create({
-        data: {
-          title,
-          startsAt,
-          capacity,
-          cover,
-          registrations: {
-            create: names.slice(0, count).map((name, i) => ({
-              name,
-              email: "guest" + i + "@example.org",
-              ownerHash: "sample",
-            })),
-          },
-        },
+  await db.$transaction(async (tx) => {
+    const existing = await tx.event.count();
+    if (!existing) {
+      for (const [cover, [title, capacity, count]] of samples.entries()) {
+        await tx.event.create({
+          data: sample(
+            title,
+            capacity,
+            count,
+            cover,
+            3 + cover * 2,
+            [23, 12, 2, 7, 13, 23][cover],
+          ),
+        });
+      }
+    } else {
+      // Upgrade only local demo databases with the original seeded registrations.
+      if (process.env.DATABASE_MODE !== "embedded") return;
+      const seeded = await tx.registration.findFirst({
+        where: { ownerHash: "sample", event: { title: samples[0][0] } },
+        select: { id: true },
       });
-    }),
-  );
+      if (
+        !seeded ||
+        (await tx.event.findFirst({
+          where: { title: archiveTitle },
+          select: { id: true },
+        }))
+      )
+        return;
+    }
+    await tx.event.create({ data: sample(archiveTitle, 8, 6, 0, -2, 10) });
+  });
 }
 seed().finally(() => db.$disconnect());

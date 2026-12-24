@@ -1,3 +1,4 @@
+import { FAILURE } from "@/lib/http/contract";
 import { ZodError } from "zod";
 import { AppError } from "../app-error";
 import {
@@ -8,7 +9,13 @@ import {
   type ApiFailure,
   type ApiSuccess,
 } from "./contract";
-export type Context = { params: Promise<{ id: string }> };
+export type Context<T extends { id: string } = { id: string }> = {
+  params: Promise<T>;
+};
+export type RegistrationContext = Context<{
+  id: string;
+  registrationId: string;
+}>;
 export function checkOrigin(request: Request) {
   const origin = request.headers.get("origin");
   if (
@@ -17,16 +24,16 @@ export function checkOrigin(request: Request) {
       (!URL.canParse(origin) ||
         new URL(origin).host !== request.headers.get("host")))
   )
-    throw new AppError("ORIGIN_REJECTED");
+    throw new AppError(FAILURE.ORIGIN_REJECTED);
 }
 export async function body(request: Request) {
   checkOrigin(request);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
-    throw new AppError("JSON_REQUIRED");
+    throw new AppError(FAILURE.JSON_REQUIRED);
   if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES)
-    throw new AppError("BODY_TOO_LARGE");
+    throw new AppError(FAILURE.BODY_TOO_LARGE);
   const reader = request.body?.getReader();
-  if (!reader) throw new AppError("INVALID_JSON");
+  if (!reader) throw new AppError(FAILURE.INVALID_JSON);
   const decoder = new TextDecoder();
   let bytes = 0;
   let text = "";
@@ -36,14 +43,14 @@ export async function body(request: Request) {
     bytes += value.byteLength;
     if (bytes > MAX_BODY_BYTES) {
       await reader.cancel();
-      throw new AppError("BODY_TOO_LARGE");
+      throw new AppError(FAILURE.BODY_TOO_LARGE);
     }
     text += decoder.decode(value, { stream: true });
   }
   try {
     return JSON.parse(text + decoder.decode()) as unknown;
   } catch {
-    throw new AppError("INVALID_JSON");
+    throw new AppError(FAILURE.INVALID_JSON);
   }
 }
 
@@ -74,7 +81,7 @@ export async function respond<T>(
       }
       const [status, message] = failures.INVALID_INPUT;
       return json(
-        { success: false, code: "INVALID_INPUT", message, fields },
+        { success: false, code: FAILURE.INVALID_INPUT, message, fields },
         status,
       );
     }
@@ -88,6 +95,9 @@ export async function respond<T>(
       error instanceof Error ? error.name : "Unknown error",
     );
     const [status, message] = failures.INTERNAL_ERROR;
-    return json({ success: false, code: "INTERNAL_ERROR", message }, status);
+    return json(
+      { success: false, code: FAILURE.INTERNAL_ERROR, message },
+      status,
+    );
   }
 }

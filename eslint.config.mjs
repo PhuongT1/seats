@@ -19,6 +19,14 @@ const server = {
   ],
   message: "Keep client code independent from server modules.",
 };
+const client = {
+  group: ["**/http/client", "**/http/client.*"],
+  message: "Only src/services can import the HTTP transport.",
+};
+const services = {
+  group: ["**/services/**"],
+  message: "Components use feature query or mutation hooks.",
+};
 const imports = (...patterns) => ["error", { patterns }];
 
 export default tseslint.config(
@@ -44,25 +52,54 @@ export default tseslint.config(
         "error",
         { name: "fetch", message: "Use the shared HTTP client." },
       ],
-      "no-restricted-imports": imports(transport, persistence),
+      "no-restricted-imports": imports(
+        transport,
+        persistence,
+        client,
+        services,
+      ),
     },
   },
   {
-    files: [
-      "src/components/**/*.{ts,tsx}",
-      "src/features/**/*.tsx",
-      "src/features/**/use-*.ts",
-      "src/features/**/*.api.ts",
-    ],
-    rules: { "no-restricted-imports": imports(transport, persistence, server) },
+    files: ["src/components/**/*.{ts,tsx}", "src/features/**/*.tsx"],
+    rules: {
+      "no-restricted-imports": imports(
+        transport,
+        persistence,
+        server,
+        client,
+        services,
+      ),
+    },
+  },
+  {
+    files: ["src/features/**/use-*.ts"],
+    rules: {
+      "no-restricted-imports": imports(transport, persistence, server, client),
+    },
+  },
+  {
+    files: ["src/services/**/*.ts"],
+    rules: {
+      "no-restricted-imports": imports(transport, persistence, server, {
+        group: ["react", "@tanstack/react-query", "next/*", "**/components/*"],
+        message: "Keep services independent of rendering and caching.",
+      }),
+    },
   },
   {
     files: ["src/features/**/domain/**/*.ts"],
     rules: {
-      "no-restricted-imports": imports(transport, persistence, server, {
-        group: ["react", "next", "next/*", "**/components/*", "**/http/*"],
-        message: "Domain rules must stay independent from the UI and HTTP.",
-      }),
+      "no-restricted-imports": imports(
+        transport,
+        persistence,
+        server,
+        services,
+        {
+          group: ["react", "next", "next/*", "**/components/*", "**/http/*"],
+          message: "Domain rules must stay independent from the UI and HTTP.",
+        },
+      ),
     },
   },
   {
@@ -71,7 +108,22 @@ export default tseslint.config(
       "src/features/database/inspector.ts",
       "src/lib/db.ts",
     ],
-    rules: { "no-restricted-imports": imports(transport) },
+    rules: { "no-restricted-imports": imports(transport, client, services) },
+  },
+  {
+    files: [
+      "src/features/**/server/*.workflow.ts",
+      "src/features/**/server/*.service.ts",
+      "src/features/**/server/prefetch.ts",
+    ],
+    rules: {
+      "no-restricted-imports": imports(
+        transport,
+        client,
+        services,
+        persistence,
+      ),
+    },
   },
   {
     files: ["src/lib/http/client.ts"],

@@ -1,3 +1,4 @@
+import { PERIOD, SORT, DEFAULT_FILTER, FIRST_PAGES } from "./event.constants";
 import { z } from "zod";
 const positive = z
   .string()
@@ -5,15 +6,15 @@ const positive = z
   .transform(Number)
   .pipe(z.int().max(2147483647));
 export const directorySchema = z.strictObject({
-  period: z.enum(["Upcoming", "Past"]).default("Upcoming"),
-  sort: z.enum(["Newest", "Soonest"]).default("Newest"),
+  period: z.enum(PERIOD).default(DEFAULT_FILTER.period),
+  sort: z.enum(SORT).default(DEFAULT_FILTER.sort),
   cursor: positive.optional(),
 });
 export type DirectoryFilter = Omit<z.output<typeof directorySchema>, "cursor">;
 export const rosterSchema = z.strictObject({
-  attendees: positive.default(1),
-  waitlist: positive.default(1),
-  personal: positive.default(1),
+  attendees: positive.default(FIRST_PAGES.attendees),
+  waitlist: positive.default(FIRST_PAGES.waitlist),
+  personal: positive.default(FIRST_PAGES.personal),
 });
 export type RosterPages = z.output<typeof rosterSchema>;
 export function parseParams(request: Request) {

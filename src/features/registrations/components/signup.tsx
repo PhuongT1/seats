@@ -1,5 +1,5 @@
 import { PendingButton } from "@/components/pending-button";
-import { GUEST_LIMITS } from "../registration.constants";
+import { ACTION, GUEST_LIMITS } from "../registration.constants";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/form-field";
 import { Pager } from "@/components/pager";
@@ -71,7 +71,7 @@ export function Signup({
           </p>
           {!closed && (
             <form
-              aria-busy={pending === "join"}
+              aria-busy={pending === ACTION.JOIN}
               className="mt-6 grid min-w-0 gap-5"
               noValidate
               onSubmit={submit}
@@ -99,7 +99,7 @@ export function Signup({
                 required
               />
               <PendingButton
-                pending={pending === "join"}
+                pending={pending === ACTION.JOIN}
                 pendingText={left ? "Reserving…" : "Joining…"}
                 disabled={busy}
                 size="lg"
@@ -204,7 +204,7 @@ export function Signup({
               Go back
             </Button>
             <PendingButton
-              pending={pending === "cancel"}
+              pending={pending === ACTION.CANCEL}
               pendingText="Canceling…"
               disabled={closed}
               variant="destructive"

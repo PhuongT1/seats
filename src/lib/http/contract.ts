@@ -51,3 +51,18 @@ export type ApiFailure = {
 };
 export const MAX_BODY_BYTES = 4096;
 export const API_TIMEOUT_MS = 15000;
+
+// The status maps are the single source of truth for wire code names.
+function codeNames<T extends object>(map: T) {
+  return Object.freeze(
+    Object.fromEntries(Object.keys(map).map((key) => [key, key])),
+  ) as { readonly [K in keyof T]: K };
+}
+export const SUCCESS = codeNames(successStatus);
+export const FAILURE = codeNames(failures);
+export const METHOD = { GET: "GET", POST: "POST", DELETE: "DELETE" } as const;
+export const CLIENT_ERROR = {
+  NETWORK_ERROR: "NETWORK_ERROR",
+  TIMEOUT: "TIMEOUT",
+  INVALID_RESPONSE: "INVALID_RESPONSE",
+} as const;

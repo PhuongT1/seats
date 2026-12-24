@@ -1,5 +1,5 @@
 import { vi, it, expect } from "vitest";
-import { createEvent } from "@/features/events/event.api";
+import { createEvent } from "@/services/events";
 const http = vi.hoisted(() => vi.fn());
 vi.mock("axios", () => ({
   default: {

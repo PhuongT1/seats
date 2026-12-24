@@ -4,15 +4,15 @@ import { FormField } from "@/components/form-field";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { eventFormSchema } from "../event.schema";
-import { useMutation } from "@tanstack/react-query";
+import { useCreateEvent } from "../use-create-event";
 import { Plus, Check } from "lucide-react";
 import { useState } from "react";
 import { Cover } from "./event-display";
 import { Modal } from "@/components/modal";
-import { errorText } from "@/lib/http/client";
+import { errorText } from "@/lib/http/request-error";
 import { PendingButton } from "@/components/pending-button";
 import { COVERS, EVENT_LIMITS } from "../event.constants";
-import { createEvent, eventPath } from "../event.api";
+
 export function CreateEvent() {
   const [open, setOpen] = useState(false);
   return (
@@ -40,10 +40,7 @@ function EventForm({ close }: { close: () => void }) {
     reValidateMode: "onChange",
     defaultValues: { capacity: 10 },
   });
-  const mutation = useMutation({
-    mutationFn: createEvent,
-    onSuccess: ({ id }) => window.location.assign(eventPath(id)),
-  });
+  const mutation = useCreateEvent(close);
   const busy = isSubmitting || mutation.isPending || mutation.isSuccess;
   const error = mutation.error ? errorText(mutation.error) : "";
   const submit = handleSubmit((values) =>

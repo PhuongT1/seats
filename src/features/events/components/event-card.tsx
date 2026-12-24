@@ -1,4 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
+import { eventPath } from "@/features/events/event.constants";
 import Link from "next/link";
 import type { EventSummary } from "../event.types";
 import { EventCapacity } from "./event-capacity";
@@ -18,7 +19,7 @@ export function EventCard({
   return (
     <Link
       prefetch={false}
-      href={"/events/" + id}
+      href={eventPath(id)}
       className="panel group overflow-hidden transition hover:-translate-y-1 hover:shadow-lg"
     >
       <div className="relative aspect-[1.94] overflow-hidden">

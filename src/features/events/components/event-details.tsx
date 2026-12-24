@@ -4,17 +4,34 @@ import { ArrowLeft, Check, Link2 } from "lucide-react";
 import { useState } from "react";
 import type { EventView } from "../event.types";
 import { Cover, Time } from "./event-display";
+import { useRoster } from "@/features/registrations/use-roster";
 import { useEvent } from "@/features/registrations/use-event";
 import { Signup } from "@/features/registrations/components/signup";
 import { GuestLists } from "@/features/registrations/components/guest-lists";
-export function EventDetails({
-  initial,
+export function EventDetails({ id, now }: { id: number; now: number }) {
+  const roster = useRoster(id);
+  if (!roster.query.data) {
+    if (roster.query.isError)
+      return (
+        <p role="alert">
+          Couldn’t load this event.{" "}
+          <button onClick={() => roster.query.refetch()}>Try again</button>
+        </p>
+      );
+    return <p role="status">Loading event…</p>;
+  }
+  return <Details roster={roster} data={roster.query.data} now={now} />;
+}
+function Details({
+  roster,
+  data,
   now,
 }: {
-  initial: EventView;
+  roster: ReturnType<typeof useRoster>;
+  data: EventView;
   now: number;
 }) {
-  const state = useEvent(initial, now);
+  const state = useEvent(data, now, roster);
   const { event, waiting, setWaiting } = state;
   const left = Math.max(0, event.capacity - event.total);
   const [copied, setCopied] = useState("");

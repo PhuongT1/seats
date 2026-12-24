@@ -1,18 +1,14 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import type { DirectoryPage } from "./event.types";
+import { readDirectory } from "@/services/events";
+import { directoryOptions } from "./event.queries";
 import type { DirectoryFilter } from "./paging";
-import { readDirectory } from "./event.api";
 import { REFRESH_MS } from "./event.constants";
 
-export function useDirectory(filter: DirectoryFilter, initial: DirectoryPage) {
-  const first = filter.period === "Upcoming" && filter.sort === "Newest";
+export function useDirectory(filter: DirectoryFilter) {
   return useInfiniteQuery({
-    queryKey: ["directory", filter],
-    queryFn: ({ pageParam, signal }) =>
-      readDirectory(filter, pageParam, signal),
-    initialPageParam: null as number | null,
-    initialData: first ? { pages: [initial], pageParams: [null] } : undefined,
-    getNextPageParam: (last) => last.nextCursor,
+    ...directoryOptions(filter),
+    queryFn: ({ queryKey, pageParam, signal }) =>
+      readDirectory(queryKey[1], pageParam, signal),
     refetchInterval: REFRESH_MS.directory,
   });
 }

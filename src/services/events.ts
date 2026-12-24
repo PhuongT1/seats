@@ -1,8 +1,10 @@
+import { eventPath, EVENTS_PATH } from "@/features/events/event.constants";
+import { SUCCESS, METHOD } from "@/lib/http/contract";
 import { z } from "zod";
 import { request } from "@/lib/http/client";
-import type { EventView, DirectoryPage } from "./event.types";
-import type { eventSchema } from "./event.schema";
-import type { DirectoryFilter, RosterPages } from "./paging";
+import type { EventView, DirectoryPage } from "@/features/events/event.types";
+import type { eventSchema } from "@/features/events/event.schema";
+import type { DirectoryFilter, RosterPages } from "@/features/events/paging";
 const positive = z.int().positive();
 const count = z.int().nonnegative();
 const summary = z.object({
@@ -29,12 +31,11 @@ const eventView: z.ZodType<EventView> = summary.extend({
     personal: positive,
   }),
 });
-export const eventPath = (id: number) => "/events/" + id;
 export function createEvent(input: z.input<typeof eventSchema>) {
   return request({
-    method: "POST",
-    path: "/events",
-    expected: "EVENT_CREATED",
+    method: METHOD.POST,
+    path: EVENTS_PATH,
+    expected: SUCCESS.EVENT_CREATED,
     schema: z.object({ id: positive }),
     data: input,
   });
@@ -47,9 +48,9 @@ export function readDirectory(
   const params = new URLSearchParams(filter);
   if (cursor) params.set("cursor", String(cursor));
   return request<DirectoryPage>({
-    method: "GET",
-    path: "/events?" + params,
-    expected: "EVENTS_LISTED",
+    method: METHOD.GET,
+    path: EVENTS_PATH + "?" + params,
+    expected: SUCCESS.EVENTS_LISTED,
     schema: z.object({
       items: summary.array(),
       nextCursor: positive.nullable(),
@@ -62,9 +63,9 @@ export function readEvent(id: number, pages: RosterPages, signal: AbortSignal) {
   for (const [key, value] of Object.entries(pages))
     if (value > 1) params.set(key, String(value));
   return request({
-    method: "GET",
+    method: METHOD.GET,
     path: eventPath(id) + (params.size ? "?" + params : ""),
-    expected: "EVENT_FOUND",
+    expected: SUCCESS.EVENT_FOUND,
     schema: eventView,
     signal,
   });
