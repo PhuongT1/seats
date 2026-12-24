@@ -62,7 +62,7 @@ process.env.DATABASE_URL = `postgresql://postgres:${password}@127.0.0.1:${port}/
 if (!existsSync(resolve(databaseDir, "PG_VERSION"))) await pg.initialise();
 await pg.start();
 try {
-  await run("prisma", "generate");
+  await run("prisma", "generate", "--no-hints");
   await run("prisma", "migrate", "deploy");
   if (testing) await run("vitest", "run");
   else {

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "node scripts/local.mjs dev",
-    "build": "prisma generate && next build --webpack",
+    "build": "prisma generate --no-hints && next build --webpack",
     "start": "next start",
     "db:prepare": "prisma migrate deploy && tsx prisma/seed.ts",
     "test": "node scripts/local.mjs test",
