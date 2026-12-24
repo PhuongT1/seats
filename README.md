@@ -36,7 +36,7 @@ Use the same URL. The app waits for database readiness before migration and seed
 
 1. Create an event with **one seat** and a future start time. Copy its link.
 2. Register in a normal window. Open the link in a private window and use a different email. The second person sees **Waitlist #1**.
-3. Cancel the first registration. In the private window the second person becomes **Confirmed** on the next refresh, within about ten seconds while visible. The change is committed immediately on the server.
+3. Cancel the first registration. Reload the private window to see the second person marked **Confirmed**. The change is committed immediately on the server.
 
 **Check the archive.** Open [Past](docs/past.png) to find Sunset Sketch Club. An event moves there when the server clock reaches its start time. There is no end time in the brief. The attendee list stays visible while signup and cancellation close. Existing embedded databases containing the original Sunrise Hiking Club seed gain any missing archive and second-page examples on the next startup.
 
@@ -82,7 +82,7 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 
 **Ordering and contention.** FIFO follows the order accepted under the event lock, not browser timestamps. The (eventId, id) index supports ordered reads. A unique (eventId, email) constraint rejects duplicates even under contention. Writers for different events can proceed independently. The client reloads the roster after the write commits. For larger events I would measure lock waits, deep offsets and the cost of ranking personal registrations before choosing further indexes.
 
-**One Next.js application.** Server-rendered pages and REST handlers share the same TypeScript services. Client components handle forms, local dates and targeted refreshes. The UI uses Tailwind CSS and locally customized shadcn/ui components for buttons, inputs, dialogs, tabs and capacity indicators. Radix primitives provide keyboard navigation and focus management. The visible directory refreshes counts every 15 seconds. An open event page refreshes its roster every 10 seconds while visible. This keeps the demo easy to run and avoids maintaining a separate API deployment.
+**One Next.js application.** Server-rendered pages and REST handlers share the same TypeScript services. Client components handle forms, local dates and targeted refreshes. The UI uses Tailwind CSS and locally customized shadcn/ui components for buttons, inputs, dialogs, tabs and capacity indicators. Radix primitives provide keyboard navigation and focus management. There is no background polling. On refocus, React Query refreshes stale views (15 seconds for the directory, 30 seconds for rosters). Reload to see updates from other sessions immediately. This keeps the demo easy to run and avoids maintaining a separate API deployment.
 
 ### Source layout
 
@@ -102,9 +102,9 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 
 **Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Soonest orders by start time and then ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The UI requests six cards per page. The API accepts a limit from 1 to 50. Scroll near the end to fetch the next page automatically, or activate **Load more** by keyboard. The button disappears once the server returns a null nextPage. React Query Devtools opens from the lower left in development. Its initial page is server-rendered and React Query caches pages separately by filter and sort.
 
-**Data flow.** Offset paging supports direct page access. Very deep offsets can be expensive, and new events can shift page boundaries. The UI deduplicates by event ID and refreshes loaded pages periodically. The directory and event page prefetch into a request-local QueryClient and hydrate React Query in the browser. Server reads call the backend services in process. Browser reads and writes use [frontend services](src/services) through query and mutation hooks. The tests check that hydration avoids an immediate second API read and that two browser sessions cannot share ownership data.
+**Data flow.** Offset paging supports direct page access. Very deep offsets can be expensive, and new events can shift page boundaries. The UI deduplicates by event ID. The directory and event page prefetch into a request-local QueryClient and hydrate React Query in the browser. Server reads call the backend services in process. Browser reads and writes use [frontend services](src/services) through query and mutation hooks. The tests check that hydration avoids an immediate second API read and that two browser sessions cannot share ownership data.
 
-**Rosters.** Public tabs show 12 people per page. This browser’s registrations have a separate four-row page so cancellation remains available outside the visible roster. PostgreSQL reads totals and pages from a single repeatable-read snapshot. Queue positions use the global rank before filtering by browser. The count includes all pages. A later cancellation can move people between pages.
+**Rosters.** Public tabs show 12 people per page. This browser’s registrations have a separate four-row page so cancellation remains available outside the visible roster. Each page and its totals come from one repeatable-read snapshot. The server preloads attendees and, for returning browsers with an ownership cookie, the personal panel. The first visit to Waitlist loads it separately. Each tab remembers its own page. Queue positions use the global rank before filtering by browser. The count includes all pages. A later cancellation can move people between pages.
 
 **Forms.** React Hook Form validates on submit and rechecks edits. The client converts a local start time to UTC and shares Zod rules with the server. The service validates every write independently. A failed post-write refresh preserves the receipt and hides stale counts until a successful read.
 
@@ -119,7 +119,7 @@ The five event endpoints and local inspector endpoint return `{ success: true, c
 | GET /api/database/rows?event=2&page=1 | Local embedded development only, six registration rows by default |
 | GET /api/events | items, page, limit and nextPage. Defaults to page 1 and limit 6 |
 | POST /api/events | Create from title, startsAt (UTC ISO string), capacity and optional cover (0–5) |
-| GET /api/events/:id | Event, totals, public and personal roster pages |
+| GET /api/events/:id | Event, totals and one roster page by tab |
 | POST /api/events/:id/registrations | Register a name and email, returning registrationId and position |
 | DELETE /api/events/:id/registrations/:registrationId | Cancel using the registering browser's cookie and return promoted (id and name, or null) |
 

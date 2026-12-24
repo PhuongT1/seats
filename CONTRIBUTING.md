@@ -42,7 +42,7 @@ For interactive changes stop the local Next dev process in that checkout, instal
 ## Client data and forms
 
 - Keep Axios and response decoding inside the HTTP boundary. Feature hooks own React Query keys. Include every filter, sort and page in the key. Forward AbortSignal to reads. Use event.queries.ts for shared keys and never reuse a server QueryClient across requests. Propagate cached prefetch errors to the page boundary.
-- Use useInfiniteQuery for append-only navigation and useQuery for a replaceable page. Keep totals separate from page lengths. After writes, invalidate affected lists and refresh the active detail. Test an interrupted refresh separately from a failed write.
+- Use useInfiniteQuery for append-only navigation and useQuery for a replaceable page. Keep totals separate from page lengths. Key roster reads by event ID, tab, page and limit. After registration writes, invalidate affected lists and refresh only the destination tab and personal panel. Avoid polling inactive tabs. Test an interrupted refresh separately from a failed write.
 - Use React Hook Form, zodResolver and FormField for text input. Validate on submission and revalidate edits. Keep field errors linked to the input and focus the first invalid field. Preserve submitted values until a successful response.
 - Integration files share a disposable cluster and run sequentially. Race tests still issue concurrent requests within one case. Verify narrow layouts at 320 and 375 pixels, and desktop at 1440 pixels.
 
