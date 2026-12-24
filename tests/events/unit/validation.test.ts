@@ -26,7 +26,9 @@ it("limits page parameters and clamps a page after a cancellation", () => {
   expect(pageStart(12, 2, 12)).toBe(0);
   for (const value of ["0", "-1", "2.5", "1e5", "2147483648"]) {
     expect(directorySchema.safeParse({ page: value }).success).toBe(false);
-    expect(rosterSchema.safeParse({ waitlist: value }).success).toBe(false);
+    expect(
+      rosterSchema.safeParse({ tab: "waitlist", page: value }).success,
+    ).toBe(false);
   }
   expect(directorySchema.parse({})).toMatchObject({ page: 1, limit: 6 });
   expect(directorySchema.safeParse({ limit: "51" }).success).toBe(false);

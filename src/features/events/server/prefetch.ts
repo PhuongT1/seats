@@ -1,4 +1,6 @@
-import { FIRST_PAGES } from "@/constants/pagination";
+import { rosterParams } from "../paging";
+import { ROSTER_TAB } from "@/constants/events";
+import { PAGINATION } from "@/constants/pagination";
 import { QueryClient, dehydrate, type QueryKey } from "@tanstack/react-query";
 import { listEvents, getEvent } from "./event.service";
 import { eventKeys, directoryOptions } from "../event.queries";
@@ -21,10 +23,16 @@ export async function prefetchDirectory() {
 }
 export async function prefetchEvent(id: number, ownerHash: string | null) {
   const client = new QueryClient();
-  const queryKey = eventKeys.roster(id, FIRST_PAGES);
-  await client.prefetchQuery({
-    queryKey,
-    queryFn: () => getEvent(id, ownerHash),
-  });
-  return snapshot(client, queryKey);
+  const tabs = ownerHash
+    ? [ROSTER_TAB.ATTENDEES, ROSTER_TAB.PERSONAL]
+    : [ROSTER_TAB.ATTENDEES];
+  await Promise.all(
+    tabs.map((tab) =>
+      client.fetchQuery({
+        queryKey: eventKeys.roster(id, rosterParams(tab, PAGINATION.first)),
+        queryFn: () => getEvent(id, ownerHash, { tab }),
+      }),
+    ),
+  );
+  return dehydrate(client);
 }

@@ -1,4 +1,4 @@
-import type { DirectoryFilter, RosterPages } from "./paging";
+import type { DirectoryFilter, RosterQuery } from "./paging";
 import type { DirectoryPage } from "./event.types";
 import { PERIOD, SORT } from "@/constants/events";
 
@@ -10,8 +10,8 @@ export const eventKeys = {
   directory: (filter: DirectoryFilter) =>
     [...directoryRoot, filter, PAGE_SIZE.directory] as const,
   rosterRoot,
-  roster: (id: number, pages: RosterPages) =>
-    [...rosterRoot(id), pages] as const,
+  roster: (id: number, params: RosterQuery) =>
+    [...rosterRoot(id), params] as const,
   create: ["events", "create"] as const,
   registrations: (id: number) => ["registrations", id] as const,
 };

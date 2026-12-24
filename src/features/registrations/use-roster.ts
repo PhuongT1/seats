@@ -1,36 +1,99 @@
 import { FIRST_PAGES } from "@/constants/pagination";
 import {
   useQuery,
+  useQueryClient,
   keepPreviousData,
   useIsMutating,
+  queryOptions,
 } from "@tanstack/react-query";
 import { useState } from "react";
 import { readEvent } from "@/services/events";
-import { REFRESH_MS } from "@/constants/events";
+import { REFRESH_MS, ROSTER_TAB } from "@/constants/events";
 import { eventKeys } from "../events/event.queries";
-import type { RosterPages } from "../events/paging";
+import { rosterParams, type RosterPages } from "../events/paging";
+import type { EventView } from "../events/event.types";
 
-export function useRoster(id: number) {
-  const [pages, setPages] = useState<RosterPages>(FIRST_PAGES);
-  const writing =
-    useIsMutating({ mutationKey: eventKeys.registrations(id) }) > 0;
-  const query = useQuery({
-    queryKey: eventKeys.roster(id, pages),
-    queryFn: ({ signal }) => readEvent(id, pages, signal),
+function rosterOptions(id: number, tab: keyof RosterPages, page: number) {
+  const params = rosterParams(tab, page);
+  return queryOptions({
+    queryKey: eventKeys.roster(id, params),
+    queryFn: ({ signal }) => readEvent(id, params, signal),
+    staleTime: REFRESH_MS.rosterStale,
     placeholderData: keepPreviousData,
-    refetchOnWindowFocus: writing ? false : "always",
-    refetchOnReconnect: !writing,
-    refetchInterval: (q) =>
-      writing ||
-      (q.state.data &&
-        Date.parse(q.state.data.startsAt) <= Date.now() &&
-        !q.state.error)
-        ? false
-        : REFRESH_MS.roster,
     networkMode: "always",
   });
+}
+
+export function useRoster(id: number) {
+  const client = useQueryClient();
+  const [pages, setPages] = useState<RosterPages>(FIRST_PAGES);
+  const [waiting, setWaiting] = useState(false);
+  const tab = waiting ? ROSTER_TAB.WAITLIST : ROSTER_TAB.ATTENDEES;
+  const writing =
+    useIsMutating({ mutationKey: eventKeys.registrations(id) }) > 0;
+  const focus = {
+    refetchOnWindowFocus: !writing,
+    refetchOnReconnect: !writing,
+  };
+  const query = useQuery({ ...rosterOptions(id, tab, pages[tab]), ...focus });
+  const personalOptions = rosterOptions(
+    id,
+    ROSTER_TAB.PERSONAL,
+    pages.personal,
+  );
+  // No browser registration means there is no personal page to refresh.
+  const [hasPersonal, setHasPersonal] = useState(() =>
+    Boolean(client.getQueryData(personalOptions.queryKey)?.count),
+  );
+  const personal = useQuery({
+    ...personalOptions,
+    ...focus,
+    enabled: hasPersonal,
+  });
+  const [initial] = useState(() => query.data);
+  const current = query.data ?? initial;
+  const own = personal.data;
+  const data: EventView | undefined = current && {
+    ...current,
+    guests: current.tab === tab ? current.guests : [],
+    personal: own?.guests ?? [],
+    personalTotal: own?.count ?? 0,
+    pages: {
+      ...pages,
+      [tab]: current.tab === tab ? current.page : pages[tab],
+      personal: own?.page ?? pages.personal,
+    },
+  };
   function go(section: keyof RosterPages, page: number) {
-    setPages({ ...(query.data?.pages ?? pages), [section]: page });
+    setPages((prev) => ({ ...prev, [section]: page }));
   }
-  return { query, go };
+  // A successful write invalidates all pages. Fetch only the destination and
+  // the private panel, then switch tabs with the destination already cached.
+  async function refresh(showWaitlist: boolean) {
+    const target = showWaitlist ? ROSTER_TAB.WAITLIST : ROSTER_TAB.ATTENDEES;
+    const results = await Promise.allSettled([
+      client.fetchQuery(rosterOptions(id, target, pages[target])),
+      client.fetchQuery(personalOptions),
+    ]);
+    if (results[0].status === "rejected" || results[1].status === "rejected")
+      return null;
+    setHasPersonal(results[1].value.count > 0);
+    setWaiting(showWaitlist);
+    return results[1].value.guests;
+  }
+  function retry() {
+    if (query.isError) void query.refetch();
+    if (personal.isError) void personal.refetch();
+  }
+  return {
+    data,
+    query,
+    go,
+    waiting,
+    setWaiting,
+    refresh,
+    retry,
+    offline: query.isError || personal.isError,
+    changing: query.isPlaceholderData || personal.isPlaceholderData,
+  };
 }

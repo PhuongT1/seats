@@ -1,4 +1,4 @@
-import type { RosterPages } from "./paging";
+import type { RosterPages, RosterQuery } from "./paging";
 export interface EventInfo {
   id: number;
   title: string;
@@ -14,6 +14,10 @@ export interface Guest {
   name: string;
   position: number;
   mine: boolean;
+}
+export interface RosterPage extends EventSummary, RosterQuery {
+  count: number;
+  guests: Guest[];
 }
 export interface EventView extends EventInfo {
   guests: Guest[];

@@ -1,5 +1,5 @@
 import { PAGE_SIZE, PAGINATION } from "@/constants/pagination";
-import { PERIOD, SORT, DEFAULT_FILTER } from "@/constants/events";
+import { PERIOD, SORT, ROSTER_TAB, DEFAULT_FILTER } from "@/constants/events";
 import { z } from "zod";
 import { pageNumber, pageLimit } from "@/lib/http/pagination";
 const page = pageNumber.default(PAGINATION.first);
@@ -13,25 +13,33 @@ export type DirectoryFilter = Pick<
   z.output<typeof directorySchema>,
   "period" | "sort"
 >;
+const rosterTab = z.enum(ROSTER_TAB);
+function rosterLimit(tab: z.output<typeof rosterTab>) {
+  return tab === ROSTER_TAB.PERSONAL ? PAGE_SIZE.personal : PAGE_SIZE.roster;
+}
 export const rosterSchema = z
   .strictObject({
+    tab: rosterTab.default(ROSTER_TAB.ATTENDEES),
     page,
-    limit: pageLimit.default(PAGE_SIZE.roster),
-    attendees: pageNumber.optional(),
-    waitlist: pageNumber.optional(),
-    personal: page,
-    personalLimit: pageLimit.default(PAGE_SIZE.personal),
+    limit: pageLimit.optional(),
   })
-  .transform(({ page, attendees, waitlist, ...rest }) => ({
-    ...rest,
-    attendees: attendees ?? page,
-    waitlist: waitlist ?? page,
+  .transform(({ tab, page, limit }) => ({
+    tab,
+    page,
+    limit: limit ?? rosterLimit(tab),
   }));
 export type RosterQuery = z.output<typeof rosterSchema>;
-export type RosterPages = Pick<
-  RosterQuery,
-  "attendees" | "waitlist" | "personal"
->;
+export type RosterPages = Record<RosterQuery["tab"], number>;
+export function rosterParams(
+  tab: RosterQuery["tab"],
+  page: number,
+): RosterQuery {
+  return {
+    tab,
+    page,
+    limit: rosterLimit(tab),
+  };
+}
 export function pageStart(count: number, page: number, size: number) {
   return Math.max(0, Math.min(Math.ceil(count / size), page) - 1) * size;
 }

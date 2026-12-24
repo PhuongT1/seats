@@ -14,6 +14,11 @@ const guest = (name: string) => ({ name, email: name + "@example.org" });
 const setup = async () => (await createEvent(event)).id;
 const join = (id: number, name: string) =>
   register(id, name.padEnd(64, "0"), guest(name));
+async function bothLists(id: number) {
+  const confirmed = await getEvent(id, null);
+  const queue = await getEvent(id, null, { tab: "waitlist" });
+  return [...confirmed.guests, ...queue.guests];
+}
 afterAll(() => db.$disconnect());
 
 describe("PostgreSQL queue", () => {
@@ -28,9 +33,12 @@ describe("PostgreSQL queue", () => {
     );
     const first = await getEvent(id, null);
     expect(first.total).toBe(20);
-    expect(first.guests).toHaveLength(13);
-    const second = await getEvent(id, null, { waitlist: "2" });
-    expect(second.guests.slice(1).map((g) => g.position)).toEqual([
+    expect(first.guests).toHaveLength(1);
+    expect((await getEvent(id, null, { tab: "waitlist" })).guests).toHaveLength(
+      12,
+    );
+    const second = await getEvent(id, null, { tab: "waitlist", page: "2" });
+    expect(second.guests.map((g) => g.position)).toEqual([
       13, 14, 15, 16, 17, 18, 19,
     ]);
   });
@@ -43,13 +51,11 @@ describe("PostgreSQL queue", () => {
     await join(id, d);
     const after = await cancel(id, third.registrationId, c.padEnd(64, "0"));
     expect(after.promoted).toBeNull();
-    expect((await getEvent(id, null)).guests.map((g) => g.position)).toEqual([
-      0, 1, 2,
-    ]);
+    expect((await bothLists(id)).map((g) => g.position)).toEqual([0, 1, 2]);
     await cancel(id, first.registrationId, a.padEnd(64, "0"));
     await join(id, a);
-    const event = await getEvent(id, null);
-    expect(event.guests.map((g) => [g.name, g.position])).toEqual([
+    const guests = await bothLists(id);
+    expect(guests.map((g) => [g.name, g.position])).toEqual([
       ["B", 0],
       ["D", 1],
       ["A", 2],
@@ -110,9 +116,7 @@ it("keeps the oldest waiter ahead of a simultaneous signup", async () => {
     join(id, "C"),
     cancel(id, a.registrationId, "A".padEnd(64, "0")),
   ]);
-  expect(
-    (await getEvent(id, null)).guests.map((g) => [g.name, g.position]),
-  ).toEqual([
+  expect((await bothLists(id)).map((g) => [g.name, g.position])).toEqual([
     ["B", 0],
     ["C", 1],
   ]);
@@ -125,12 +129,15 @@ it("keeps personal registrations accessible beyond the public page and recalcula
   for (let i = 0; i < 12; i++) await join(id, "Guest" + i);
   for (let i = 0; i < 5; i++) await register(id, owner, guest("Me" + i));
   const view = await getEvent(id, owner);
-  expect(view.personalTotal).toBe(5);
+  const own = await getEvent(id, owner, { tab: "personal" });
+  expect(own.count).toBe(5);
   expect(view.guests.some((row) => row.mine)).toBe(false);
-  expect(view.personal.map((row) => row.position)).toEqual([13, 14, 15, 16]);
+  expect(own.guests.map((row) => row.position)).toEqual([13, 14, 15, 16]);
   await cancel(id, first.registrationId, "First".padEnd(64, "0"));
-  const next = await getEvent(id, owner, { personal: "2", waitlist: "2" });
-  expect(next.personal[0].position).toBe(16);
-  expect(next.guests.at(-1)).toEqual(next.personal[0]);
+  const next = await getEvent(id, owner, { tab: "personal", page: "2" });
+  expect(next.guests[0].position).toBe(16);
+  expect(
+    (await getEvent(id, owner, { tab: "waitlist", page: "2" })).guests.at(-1),
+  ).toEqual(next.guests[0]);
   expect(JSON.stringify(next)).not.toContain(owner);
 });

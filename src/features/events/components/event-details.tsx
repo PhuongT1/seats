@@ -11,7 +11,7 @@ import { Signup } from "@/features/registrations/components/signup";
 import { GuestLists } from "@/features/registrations/components/guest-lists";
 export function EventDetails({ id, now }: { id: number; now: number }) {
   const roster = useRoster(id);
-  if (!roster.query.data) {
+  if (!roster.data) {
     if (roster.query.isError)
       return (
         <p role="alert">
@@ -21,7 +21,7 @@ export function EventDetails({ id, now }: { id: number; now: number }) {
       );
     return <EventLoading />;
   }
-  return <Details roster={roster} data={roster.query.data} now={now} />;
+  return <Details roster={roster} data={roster.data} now={now} />;
 }
 function Details({
   roster,
@@ -71,6 +71,8 @@ function Details({
             event={event}
             go={state.go}
             busy={state.busy}
+            loading={roster.query.isPlaceholderData}
+            failed={roster.query.isError}
             waiting={waiting}
             setWaiting={setWaiting}
           />

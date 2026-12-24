@@ -19,13 +19,18 @@ it("prefetch isolates two browser sessions and never serializes private fields",
     prefetchEvent(id, null),
   ]);
   expect(mine.queries[0].state.data).toMatchObject({
-    personalTotal: 1,
+    tab: "attendees",
     guests: [{ mine: true }],
   });
   expect(other.queries[0].state.data).toMatchObject({
-    personalTotal: 0,
+    tab: "attendees",
     guests: [{ mine: false }],
   });
+  expect(mine.queries[1].state.data).toMatchObject({
+    tab: "personal",
+    count: 1,
+  });
+  expect(other.queries).toHaveLength(1);
   expect(JSON.stringify(mine)).not.toContain(owner);
   expect(JSON.stringify(mine)).not.toContain("@example.org");
   await expect(prefetchEvent(2147483647, null)).rejects.toMatchObject({

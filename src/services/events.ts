@@ -1,11 +1,11 @@
 import { PAGE_SIZE } from "@/constants/pagination";
-import { PATHS } from "@/constants/events";
+import { PATHS, ROSTER_TAB } from "@/constants/events";
 import { SUCCESS, METHOD } from "@/constants/http";
 import { z } from "zod";
 import { request } from "@/lib/http/client";
-import type { EventView, DirectoryPage } from "@/features/events/event.types";
+import type { RosterPage, DirectoryPage } from "@/features/events/event.types";
 import type { eventSchema } from "@/features/events/event.schema";
-import type { DirectoryFilter, RosterPages } from "@/features/events/paging";
+import type { DirectoryFilter, RosterQuery } from "@/features/events/paging";
 const positive = z.int().positive();
 const count = z.int().nonnegative();
 const summary = z.object({
@@ -22,15 +22,12 @@ const guest = z.object({
   position: count,
   mine: z.boolean(),
 });
-const eventView: z.ZodType<EventView> = summary.extend({
+const eventView: z.ZodType<RosterPage> = summary.extend({
   guests: guest.array(),
-  personal: guest.array(),
-  personalTotal: count,
-  pages: z.object({
-    attendees: positive,
-    waitlist: positive,
-    personal: positive,
-  }),
+  tab: z.enum(ROSTER_TAB),
+  count,
+  page: positive,
+  limit: positive,
 });
 export function createEvent(input: z.input<typeof eventSchema>) {
   return request({
@@ -62,19 +59,23 @@ export function readDirectory(
     signal,
   });
 }
-export function readEvent(id: number, pages: RosterPages, signal: AbortSignal) {
+export function readEvent(
+  id: number,
+  { tab, page, limit }: RosterQuery,
+  signal: AbortSignal,
+) {
   const params = new URLSearchParams({
-    page: String(pages.attendees),
-    limit: String(PAGE_SIZE.roster),
-    waitlist: String(pages.waitlist),
-    personal: String(pages.personal),
-    personalLimit: String(PAGE_SIZE.personal),
+    tab,
+    page: String(page),
+    limit: String(limit),
   });
   return request({
     method: METHOD.GET,
     path: PATHS.event(id) + "?" + params,
     expected: SUCCESS.EVENT_FOUND,
-    schema: eventView,
+    schema: eventView.refine(
+      (data) => data.tab === tab && data.limit === limit,
+    ),
     signal,
   });
 }

@@ -195,21 +195,29 @@ it("pages both public sections independently without restarting queue positions"
       new Request("http://localhost/api/events/" + id + "?" + query),
       route,
     );
-  const second = await (
-    await read("page=2&limit=1&personalLimit=1&personal=3")
-  ).json();
-  expect(second.data).toMatchObject({
-    total: 4,
-    guests: [
-      { name: "Ben", position: 0 },
-      { name: "Dee", position: 2 },
-    ],
-    personal: [{ name: "Cy", position: 1 }],
-  });
-  const mixed = await (await read("page=2&limit=1&waitlist=1")).json();
-  expect(mixed.data.guests).toMatchObject([
-    { name: "Ben" },
-    { name: "Cy", position: 1 },
-  ]);
-  expect((await read("limit=51")).status).toBe(400);
+  for (const [tab, page, name, position, count] of [
+    ["attendees", 2, "Ben", 0, 2],
+    ["waitlist", 2, "Dee", 2, 2],
+    ["personal", 3, "Cy", 1, 4],
+  ]) {
+    const { data } = await (
+      await read("tab=" + tab + "&page=" + page + "&limit=1")
+    ).json();
+    expect(data).toMatchObject({
+      tab,
+      page,
+      count,
+      total: 4,
+      guests: [{ name, position }],
+    });
+    expect(data).not.toHaveProperty("personal");
+  }
+  for (const q of [
+    "limit=51",
+    "tab=all",
+    "tab=attendees&tab=personal",
+    "waitlist=2",
+    "personalLimit=1",
+  ])
+    expect((await read(q)).status).toBe(400);
 });

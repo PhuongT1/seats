@@ -60,6 +60,10 @@ test("browse across event pages and open a selected record", async ({
   await page.goto("/database");
   await page.getByRole("link", { name: "Next events" }).click();
   await page.getByRole("link", { name: "Previous events" }).click();
+  await expect(page.getByRole("link", { name: "Open event" })).toHaveAttribute(
+    "href",
+    "/events/2",
+  );
   await page.getByRole("link", { name: "Open event" }).click();
   await expect(
     page.getByRole("heading", { name: "Vinyl Listening Night" }),

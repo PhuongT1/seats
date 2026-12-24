@@ -7,7 +7,7 @@ export const COVERS = [
   "Running",
 ] as const;
 export const EVENT_LIMITS = { title: 90, capacity: 10000 } as const;
-export const REFRESH_MS = { directory: 15000, roster: 10000 } as const;
+export const REFRESH_MS = { directory: 15000, rosterStale: 30000 } as const;
 
 export const PERIOD = { UPCOMING: "Upcoming", PAST: "Past" } as const;
 export const SORT = { NEWEST: "Newest", SOONEST: "Soonest" } as const;
@@ -22,4 +22,9 @@ export const PATHS = {
   events: "/events",
   event: (id: number) => PATHS.events + "/" + id,
   registrations: (id: number) => PATHS.event(id) + "/registrations",
+} as const;
+export const ROSTER_TAB = {
+  ATTENDEES: "attendees",
+  WAITLIST: "waitlist",
+  PERSONAL: "personal",
 } as const;

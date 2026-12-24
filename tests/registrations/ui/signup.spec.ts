@@ -216,3 +216,26 @@ test("personal and waitlist paging, keeping a spot and canceling a waiting guest
   await page.getByRole("button", { name: "Yes, cancel" }).click();
   await expect(page.getByRole("tab", { name: /Waitlist.*12/ })).toBeVisible();
 });
+test("only the selected tab is requested and fresh pages are reused", async ({
+  page,
+}) => {
+  const reads: string[] = [];
+  page.on("request", (req) => {
+    const url = new URL(req.url());
+    if (url.pathname === "/api/events/6") reads.push(url.search);
+  });
+  await page.goto("/events/6", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Next attendees" }).click();
+  await expect(page.getByText("13–16 of 16")).toBeVisible();
+  expect(reads).toEqual(["?tab=attendees&page=2&limit=12"]);
+  await page.getByRole("tab", { name: /Waitlist/ }).click();
+  await expect(page.getByText("No one is waiting.")).toBeVisible();
+  await page.getByRole("tab", { name: /Attendees/ }).click();
+  await expect(page.getByText("13–16 of 16")).toBeVisible();
+  await page.getByRole("button", { name: "Previous attendees" }).click();
+  await expect(page.getByText("1–12 of 16")).toBeVisible();
+  expect(reads).toEqual([
+    "?tab=attendees&page=2&limit=12",
+    "?tab=waitlist&page=1&limit=12",
+  ]);
+});

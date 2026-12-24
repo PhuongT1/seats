@@ -1,3 +1,4 @@
+import { ROSTER_TAB } from "@/constants/events";
 import { PAGE_SIZE } from "@/constants/pagination";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Pager } from "@/components/pager";
@@ -7,27 +8,29 @@ export function GuestLists({
   event,
   go,
   busy,
+  loading,
+  failed,
   waiting,
   setWaiting,
 }: {
   event: EventView;
   go: (section: keyof RosterPages, page: number) => void;
   busy: boolean;
+  loading: boolean;
+  failed: boolean;
   waiting: boolean;
   setWaiting: (v: boolean) => void;
 }) {
   const { guests, total, capacity, pages } = event;
-  const section = waiting ? "waitlist" : "attendees";
+  const section = waiting ? ROSTER_TAB.WAITLIST : ROSTER_TAB.ATTENDEES;
   const going = Math.min(total, capacity);
   const maxRows = Math.min(PAGE_SIZE.roster, Math.max(2, going, total - going));
 
-  const confirmed = guests.filter((g) => !g.position);
-  const queue = guests.filter((g) => g.position);
   return (
     <section aria-label="Event roster" className="panel min-w-0 p-5 sm:p-7">
       <Tabs
-        value={waiting ? "queue" : "attendees"}
-        onValueChange={(value) => setWaiting(value === "queue")}
+        value={section}
+        onValueChange={(value) => setWaiting(value === ROSTER_TAB.WAITLIST)}
       >
         <TabsList
           aria-label="Guest lists"
@@ -35,11 +38,15 @@ export function GuestLists({
         >
           {[
             {
-              id: "attendees",
+              id: ROSTER_TAB.ATTENDEES,
               label: "Attendees",
               count: going,
             },
-            { id: "queue", label: "Waitlist", count: total - going },
+            {
+              id: ROSTER_TAB.WAITLIST,
+              label: "Waitlist",
+              count: total - going,
+            },
           ].map((tab) => (
             <TabsTrigger
               key={tab.id}
@@ -63,11 +70,14 @@ export function GuestLists({
             } as React.CSSProperties
           }
         >
-          <TabsContent className="mt-0" value="attendees">
-            <Roster people={confirmed} waiting={false} />
-          </TabsContent>
-          <TabsContent className="mt-0" value="queue">
-            <Roster people={queue} waiting />
+          <TabsContent className="mt-0" value={section}>
+            {loading || failed ? (
+              <p role="status" className="muted py-6 text-center">
+                {failed ? "Roster unavailable." : "Loading roster…"}
+              </p>
+            ) : (
+              <Roster people={guests} waiting={waiting} />
+            )}
           </TabsContent>
         </div>
       </Tabs>

@@ -9,6 +9,7 @@ export function useDirectory(filter: DirectoryFilter) {
     ...directoryOptions(filter),
     queryFn: ({ queryKey, pageParam, signal }) =>
       readDirectory(queryKey[1], pageParam, signal),
-    refetchInterval: REFRESH_MS.directory,
+    staleTime: REFRESH_MS.directory,
+    refetchOnWindowFocus: true,
   });
 }

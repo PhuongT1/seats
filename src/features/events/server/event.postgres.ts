@@ -42,7 +42,7 @@ export const eventStore: EventStore = {
     };
   },
   create: (data) => db.event.create({ data, select: { id: true } }),
-  async find(id, owner, pages: RosterQuery) {
+  async find(id, owner, params: RosterQuery) {
     return db.$transaction(
       async (tx) => {
         const event = await tx.event.findUnique({
@@ -57,7 +57,7 @@ export const eventStore: EventStore = {
           event.capacity,
           _count.registrations,
           owner,
-          pages,
+          params,
         );
         return { ...fields, startsAt: startsAt.toISOString(), ...roster };
       },
