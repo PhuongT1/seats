@@ -1,20 +1,20 @@
 # Written questions
 
-## 1. What did you do when requirements were unclear?
+## 1. Describe a time the requirements were unclear. What did you do?
 
-The Seats brief says an attendee can cancel but leaves open how the app knows which attendee is making the request. I wanted to avoid giving everyone with the event link a cancel button for every name. For this small demo, the browser that signed up owns the registration. The trade-off is that someone switching devices would need a recovery mechanism, which I would address with a verified email link.
+The Seats brief said an attendee could cancel a spot, but it left one question open. How should the app recognize that person without a login? For this demo I chose to tie registrations to the browser that created them. That keeps signup short, but someone who loses their cookie cannot cancel from a different device. I documented that limit and would use a verified email link if cross-device access were needed.
 
-## 2. When did AI-generated code go wrong?
+## 2. Tell us about a time AI-generated code was wrong or risky. How did you catch it and what did you do?
 
-During the Seats build, an AI-generated edit introduced invalid JavaScript in the cancellation message. The API tests still passed because they never executed the browser script. A Chrome smoke test caught the problem when the event heading stayed hidden and the browser reported a syntax error. The fix simplified the message and added a syntax check to the test command, followed by another run through the actual UI.
+While working on Seats, I questioned whether the first implementation was the right fit and compared it with both the brief and the job description. The SQLite prototype handled the queue, but its write lock covered the whole database, so unrelated events would compete for the same writer. I asked for the design to be revisited and chose PostgreSQL with a lock on the event being changed. The resulting integration test submits 20 registrations for one seat and checks that exactly one person is confirmed and everyone else has a distinct queue position.
 
-## 3. How quickly have you delivered something real, and what did you defer?
+## 3. What is the fastest you have shipped something real? What did you skip or defer?
 
-A recent example I can time precisely is this local Seats demo. With AI assistance, the first working signup and promotion flow was running in a browser within about ten minutes of starting the repository. I kept the scope to one server and one database and deferred account management, email delivery and hosted deployment. That left room to check what happens when two people try to take the last seat.
+My previous teams worked in two-week sprints, usually delivering several features in each sprint. I can give that cadence more confidently than a personal record for a single feature, since the work and release schedule varied by project. I generally completed the agreed scope, even though some features took longer than others. I don’t recall a specific feature I had to cut to hit a fastest delivery time.
 
-## 4. How do you keep quality high when using AI?
+## 4. How do you keep quality high when AI makes it easy to produce a lot of code quickly?
 
-I give the assistant project rules and narrow the context to the task, whether it is a bug investigation, a feature or a refactor. I review the change against the business rule and look for ways the happy path could be misleading. For Seats, a successful signup alone tells me very little. I also want evidence that a second browser cannot cancel my spot and that simultaneous requests cannot both claim the last seat.
+I give the assistant project-specific rules and narrow the task to one change at a time. When I led frontend delivery, I organized our AI guidance around tasks such as investigation, feature work and refactoring so the team could reuse it. I review the result against the behavior a user should see and look for cases where a passing test could be misleading. For example, a successful signup tells me very little about whether two people can claim the final seat or whether one person can cancel another’s registration.
 
 ## Selected work
 

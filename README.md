@@ -1,49 +1,85 @@
 # Seats
 
-Create an event, share its page and let people join in order. The first person waiting automatically gets the next available seat.
+A small event signup app with a first-in, first-out waitlist. Organizers set a capacity. Attendees can see where they stand and cancel their own registration.
 
-## Run locally
+[Written answers and selected work](ANSWERS.md) · [Design decisions](#design-decisions) · [AI usage](#ai-usage)
 
-Use Node.js 22.13+ or 24 LTS with npm. From the repository root run
+![Six sample events with dates, capacity and availability](docs/preview.png)
+
+## Run
+
+From the repository root, choose one option. Both start with six sample events and persist their data independently.
+
+**Node.js** — Use Node 22.13+ or 24 LTS with npm, as a regular user. Tested on macOS with Node 22.23.1.
 
 ```sh
 npm run dev
 ```
 
-Open [127.0.0.1:3000](http://127.0.0.1:3000). No install, credentials or external services are needed. Node 22 may print an experimental SQLite warning. Set PORT to use another port. The server listens on loopback, so copied links work on the same machine.
+Open [127.0.0.1:3000](http://127.0.0.1:3000). The first run installs locked dependencies with npm ci, generates Prisma Client, starts a private PostgreSQL 17 instance, applies migrations and seeds an empty database. No system database or .env is needed. Allow network access and npm install scripts for the first run. Local data lives under the ignored data/local directory. Stop with Ctrl+C.
 
-The first start creates an ignored SQLite file at `data/seats.sqlite` and a sample hike with four attendees. Restarting preserves changes. The sample attendees have no browser owner.
+**Docker Compose** — For a production build and a separate PostgreSQL container, run the following instead.
 
-## Try the queue
+```sh
+docker compose up --build
+```
 
-1. Create a future event with one seat.
-2. Register two different emails. The second person sees waitlist position #1.
-3. Cancel the first registration and confirm. The second person moves to Attendees. Try a separate private window to verify that another browser cannot cancel either registration. Other open pages refresh every ten seconds.
+Use the same URL. The app waits for database readiness before migration and seeding. The database has no published port. Its named volume survives `docker compose down`. The default credential is only for this local demo. Docker was unavailable on the development machine, so Compose verification is configured in CI and pending a run.
 
-## Decisions and assumptions
+## Try it in a minute
 
-- A small Node HTTP server, browser JavaScript and built-in SQLite keep the app runnable offline. This targets small, single-host events. Synchronous writes and reading the entire roster would limit throughput at scale.
-- Each signup gets an increasing ID. In ID order, the first N active rows hold the N seats. The rest have one-based waitlist positions. Cancellation deletes one row. No background job or second status write can leave the queue half updated. A SQLite immediate transaction serializes writes and reads back the resulting roster before commit.
-- Anyone can create and view events. Display names are public. Emails are trimmed, lowercased and unique within each event. Canceling allows a fresh signup at the back of the queue. Email addresses are neither verified nor returned by the API.
-- A random HttpOnly, SameSite cookie identifies the registering browser for 30 days. The database stores a digest. Several people can register in one browser and anyone sharing that profile can cancel those entries. Clearing cookies loses that ability.
-- Capacity is an integer from 1 to 10,000. Dates are entered and displayed in browser local time and stored as UTC epoch milliseconds. Signups and cancellations close at the start time.
+1. Create an event with **one seat** and a future start time. Copy its link.
+2. Register in a normal window. Open the link in a private window and use a different email. The second person sees **Waitlist #1**.
+3. Cancel the first registration. In the private window the second person becomes **Confirmed** on the next refresh, within about ten seconds while visible. The change is committed immediately on the server.
+
+Sample attendees belong to no real browser. Create your own registration to try cancellation. The cover picker is the optional extra. Distinct artwork makes events easier to recognize without adding uploads or external storage.
+
+## Design decisions
+
+**One ordered queue per event.** After locking the event row with PostgreSQL FOR UPDATE, a transaction inserts or deletes a registration and reads the resulting roster. The first N remaining IDs are confirmed. Position zero means confirmed and positive positions start at one. Deleting a confirmed entry moves the first waiting attendee across the boundary. Deleting a waiting entry only closes a gap. There is no stored position or promotion job to get out of sync.
+
+**Ordering and contention.** FIFO follows the order accepted under the event lock, not browser timestamps. The (eventId, id) index supports ordered reads. A unique (eventId, email) constraint rejects duplicates even under contention. Writers for different events can proceed independently. Reading a full roster within each write transaction is a deliberate small-event trade-off. For larger events I would measure lock wait and query plans, paginate rosters and shorten the critical section.
+
+**One Next.js application.** Server-rendered pages and REST handlers share the same TypeScript services. Client components handle forms, local dates and targeted refreshes. The directory uses counts. Only a visible event page polls its roster. This keeps the demo easy to run and avoids maintaining a separate API deployment.
+
+### Assumptions and limits
+
+- Anyone can create or view events. Names are public. Emails are trimmed, lowercased, unique within an event and excluded from responses. Cancellation permits rejoining at the end.
+- A random 30-day HttpOnly, SameSite cookie identifies a browser profile. The database stores its digest. Everyone sharing the profile can cancel its registrations. Clearing cookies or changing devices loses access. Email ownership is unverified.
+- Times are entered and shown in the viewer's local timezone and stored as PostgreSQL timestamps with time zone. Registration and cancellation close when the event starts. Capacity is a whole number from 1 to 10,000.
+- No organizer accounts, editing, notifications or cross-device recovery. Before public deployment I would prioritize verified email links, organizer permissions, abuse controls, HTTPS, managed secrets and retention limits. This submission is intended for local use.
+
+## HTTP interface
+
+| Method and path | Result |
+| --- | --- |
+| GET /api/events | Events ordered by start time with registration totals |
+| POST /api/events | Create from title, startsAt (UTC ISO string), capacity and optional cover (0–5) |
+| GET /api/events/:id | Event and ordered guests with mine and position |
+| POST /api/events/:id/registrations | Register a name and email, returning registrationId and updated event |
+| DELETE /api/events/:id/registrations/:registrationId | Cancel using the registering browser's cookie and return updated event |
+
+Use JSON for POST requests. Validation errors return 400, unavailable resources return 404, and duplicate or closed registrations return 409.
 
 ## Verification
 
-Run `npm test`. It checks browser script syntax and runs five isolated tests using in-memory databases. The tests cover FIFO and rejoining, duplicate signup, cancellation ownership, input and cutoff rules, and concurrent HTTP requests for the last seat. These cases can give someone the wrong seat or expose someone else's registration even when a normal signup looks correct.
+```sh
+npm test
+npm run typecheck
+npm run build
+```
 
-A separate Chrome smoke check exercised the seeded page, a 375px viewport, event creation, two signups, cancellation and promotion. That browser check is outside the npm test command.
+The seven Vitest cases use schema validation and an isolated temporary PostgreSQL cluster. They cover invalid input, email normalization, concurrent duplicate attempts, 20 contenders for one seat, waitlist gaps and rejoining, cancellation scope and privacy, and the start-time cutoff. These tests target mistakes a happy-path form submission would miss.
 
-## Limits and next steps
+The CI workflow also runs `node scripts/smoke.mjs` against a disposable Compose instance. This creates an event and checks real HTTP status codes, cookies, unauthorized cancellation and promotion. Browser checks during development covered a 375px viewport, a UTC server with different browser timezones, reload persistence and promotion across two sessions.
 
-This is a local demo. For public use I would start with verified email links for cancellation across devices, organizer access controls, HTTPS with secure cookies, rate limits and a retention policy for email data. There are no email notifications or event edits.
+## AI usage
 
-## AI usage and time
+I used Codex for implementation, tests and documentation. Two decisions changed the direction of the initial AI proposal.
 
-Codex assisted with planning, implementation, testing and documentation. Approximate time from repository setup to local verification and write-up was 10 minutes with AI assistance, excluding personal review.
+1. **Frontend and scope.** Codex first built a dependency-free JavaScript page. I compared that solution with the role description and asked for a React or Next.js interface that better reflected my frontend experience. The revised version uses Next.js, TypeScript and Tailwind. Keeping the REST routes in the same project preserved single-command startup.
+2. **Database choice.** The first version serialized writes with SQLite. After comparing the exercise with the job's emphasis on PostgreSQL and transactions, I chose the proposed PostgreSQL revision. A row lock per event and a real database contention test make the concurrency decision explicit. Deriving positions also avoids the separate status updates suggested in the earlier design.
 
-- The initial AI plan called for Next.js, Prisma, PostgreSQL and Docker. Docker was unavailable locally and the demo only needed one ordered queue. The implementation switched to built-in SQLite and plain browser JavaScript to keep startup to one command.
-- The generated server startup guard assumed a script filename was always available. Importing the app from a stdin browser harness threw before a test could run. The guard now checks for a filename first, so the harness can start an isolated in-memory server.
-- A generated change to the promotion message escaped a template literal incorrectly. All five server tests passed, but Chrome reported a syntax error and the page stayed empty. The message was rewritten, a browser script syntax check was added to npm test, and the full signup and cancellation path was repeated in Chrome.
+**What was checked.** I compared the proposed submission with the original PDF, especially the distinction between AI-generated changes and personal review. The automated and Chrome checks above were run by Codex. During the prototype, server tests passed despite a broken browser script. Opening the actual page exposed the error. The revised app was also checked through Chrome after the production build.
 
-[Written answers and project experience](ANSWERS.md)
+**Time.** Approximately 25 minutes of AI-assisted implementation, verification and documentation across two work sessions, excluding the gap between them and any subsequent personal review.
