@@ -6,13 +6,13 @@ The [contract](../src/constants/http.ts) owns statuses, stable codes and default
 
 | Method under /api | HTTP | Code | data |
 | --- | --- | --- | --- |
-| GET /events | 200 | EVENTS_LISTED | items and nextCursor |
+| GET /events | 200 | EVENTS_LISTED | items, page, limit and nextPage |
 | POST /events | 201 | EVENT_CREATED | id |
 | GET /events/:id | 200 | EVENT_FOUND | Event, total, guests, personal, personalTotal and pages |
 | POST /events/:id/registrations | 201 | REGISTRATION_CREATED | registrationId and position |
 | DELETE /events/:id/registrations/:registrationId | 200 | REGISTRATION_CANCELED | promoted, either null or an object with id and name |
 
-The local explorer uses `GET /api/database/rows?event=2&page=2` in embedded development only. It returns 200 `INSPECTOR_ROWS` with current, pages, total and up to six rows in registration order. Each row includes id, eventId, name, createdAt and position. Outside embedded development it returns 404 `INSPECTOR_DISABLED`.
+The local explorer uses `GET /api/database/rows?event=2&page=2&limit=6` in embedded development only. It returns 200 `INSPECTOR_ROWS` with current, pages, limit, total and a page of rows (six by default) in registration order. Each row includes id, eventId, name, createdAt and position. Outside embedded development it returns 404 `INSPECTOR_DISABLED`.
 
 For example, a 201 response with position 0 confirms a seat. Positive positions are one-based waitlist numbers.
 
@@ -41,6 +41,6 @@ Use RequestError.code for branching. NETWORK_ERROR, TIMEOUT and INVALID_RESPONSE
 
 The previous directory array moved to **data.items**. The detail response now contains a window of guests. Use **data.total** for attendance and capacity calculations. Clients relying on an unbounded array must migrate.
 
-- GET /api/events?period=Upcoming&sort=Newest returns up to six summaries. Pass nextCursor as cursor with the same filters until it is null. Soonest breaks ties by ascending ID. Events enter Past when startsAt is less than or equal to the server time. Past always sorts by descending start time and ID.
-- GET /api/events/3?attendees=2&waitlist=1&personal=1 returns up to 12 people for each public tab plus up to four personal entries. Page numbers start at one and clamp to the last available page. Read the effective numbers from pages. Personal entries can also appear in guests. Never add the two counts.
-- Unknown or repeated query keys and non-positive page or cursor values return INVALID_INPUT. A cursor is the ID of the last visible event. The first page has no cursor.
+- `GET /api/events?period=Upcoming&sort=Newest&page=1&limit=6` returns six summaries by default. Use nextPage with the same filters and limit until it is null. Pages beyond the end return an empty array. Soonest breaks ties by ascending ID. Past starts at the event start time and sorts by descending start time and ID.
+- `GET /api/events/3?page=2&limit=12&waitlist=1&personal=1&personalLimit=4` returns the second attendee page and first waitlist and personal pages. The public tabs default to page 1 and limit 12. Optional attendees and waitlist parameters override page independently. Personal defaults to page 1 and personalLimit 4. Roster and inspector pages clamp to the last available page. Read effective roster numbers from pages. Personal entries may also appear in guests.
+- Page numbers must be integers from 1 to 1,000,000. Limits range from 1 to 50. Unknown keys, duplicates and invalid values return HTTP 400 with INVALID_INPUT. The old cursor parameter is no longer accepted. Clients should reset to page 1 on filter, sort or limit changes.

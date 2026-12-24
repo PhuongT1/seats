@@ -100,9 +100,9 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 
 ### Lists and validation
 
-**Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Soonest orders by start time and then ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The directory returns at most six cards per request. Scroll near the end to fetch the next page automatically, or activate **Load more** by keyboard. The button disappears once the server returns a null cursor. React Query Devtools opens from the lower left in development. Its initial page is server-rendered and React Query caches pages separately by filter and sort.
+**Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Soonest orders by start time and then ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The UI requests six cards per page. The API accepts a limit from 1 to 50. Scroll near the end to fetch the next page automatically, or activate **Load more** by keyboard. The button disappears once the server returns a null nextPage. React Query Devtools opens from the lower left in development. Its initial page is server-rendered and React Query caches pages separately by filter and sort.
 
-**Data flow.** The directory and event page prefetch into a request-local QueryClient and hydrate React Query in the browser. Server reads call the backend services in process. Browser reads and writes use [frontend services](src/services) through query and mutation hooks. The tests check that hydration avoids an immediate second API read and that two browser sessions cannot share ownership data.
+**Data flow.** Offset paging supports direct page access. Very deep offsets can be expensive, and new events can shift page boundaries. The UI deduplicates by event ID and refreshes loaded pages periodically. The directory and event page prefetch into a request-local QueryClient and hydrate React Query in the browser. Server reads call the backend services in process. Browser reads and writes use [frontend services](src/services) through query and mutation hooks. The tests check that hydration avoids an immediate second API read and that two browser sessions cannot share ownership data.
 
 **Rosters.** Public tabs show 12 people per page. This browser’s registrations have a separate four-row page so cancellation remains available outside the visible roster. PostgreSQL reads totals and pages from a single repeatable-read snapshot. Queue positions use the global rank before filtering by browser. The count includes all pages. A later cancellation can move people between pages.
 
@@ -116,8 +116,8 @@ The five event endpoints and local inspector endpoint return `{ success: true, c
 
 | Method and path | Result |
 | --- | --- |
-| GET /api/database/rows?event=2&page=1 | Local embedded development only, six registration rows at most |
-| GET /api/events | Six summaries at most, with items and nextCursor |
+| GET /api/database/rows?event=2&page=1 | Local embedded development only, six registration rows by default |
+| GET /api/events | items, page, limit and nextPage. Defaults to page 1 and limit 6 |
 | POST /api/events | Create from title, startsAt (UTC ISO string), capacity and optional cover (0–5) |
 | GET /api/events/:id | Event, totals, public and personal roster pages |
 | POST /api/events/:id/registrations | Register a name and email, returning registrationId and position |
@@ -149,4 +149,4 @@ I used Codex for implementation, tests and documentation. Three decisions change
 
 **What was checked.** I compared the proposed submission with the original PDF, especially the distinction between AI-generated changes and personal review. The automated and Chrome checks above were run by Codex. During the prototype, server tests passed despite a broken browser script. Opening the actual page exposed the error. The revised app was also checked through Chrome after the production build.
 
-**Time.** The first implementation and checks took roughly 70 minutes. Including subsequent review and changes, the Git history spans about 2 hours and 25 minutes from first commit to final verification. This is elapsed time, including gaps. I did not track active minutes separately.
+**Time.** The first implementation and checks took roughly 70 minutes. Including subsequent review and changes, the Git history spans about 2 hours and 30 minutes from first commit to final verification. This is elapsed time, including gaps. I did not track active minutes separately.
