@@ -122,17 +122,23 @@ it("paginates by creation ID, keeps equal start times stable, and rejects ambigu
   expect(data.items.map((e: { id: number }) => e.id)).toEqual(
     ids.slice(-4).reverse(),
   );
-  const next = await (await get("page=" + data.nextPage + "&limit=4")).json();
+  const next = await (
+    await get("page=" + data.pagination.nextPage + "&limit=4")
+  ).json();
   expect(next.data.items.map((e: { id: number }) => e.id)).toEqual(
     ids.slice(0, 4).reverse(),
   );
-  expect(data).toMatchObject({ page: 1, limit: 4, nextPage: 2 });
+  expect(data.pagination).toEqual({ page: 1, limit: 4, nextPage: 2 });
+  expect(data).not.toHaveProperty("page");
   const small = await (await get("page=2&limit=3")).json();
   expect(small.data.items.map((e: { id: number }) => e.id)).toEqual(
     ids.slice(2, 5).reverse(),
   );
   const beyond = await (await get("page=1000000&limit=50")).json();
-  expect(beyond.data).toMatchObject({ items: [], nextPage: null });
+  expect(beyond.data).toMatchObject({
+    items: [],
+    pagination: { nextPage: null },
+  });
   const sorted = await (
     await get("sortBy=startsAt&order=asc&page=1&limit=50")
   ).json();
@@ -218,14 +224,19 @@ it("pages both public sections independently without restarting queue positions"
     ["attendees", 2, "Ben", 0, 2],
     ["waitlist", 2, "Dee", 2, 2],
     ["personal", 3, "Cy", 1, 4],
-  ]) {
+  ] as const) {
     const { data } = await (
       await read("tab=" + tab + "&page=" + page + "&limit=1")
     ).json();
     expect(data).toMatchObject({
       tab,
-      page,
-      count,
+      pagination: {
+        page,
+        total: count,
+        limit: 1,
+        totalPages: count,
+        nextPage: page < count ? page + 1 : null,
+      },
       total: 4,
       guests: [{ name, position }],
     });

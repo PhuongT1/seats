@@ -24,6 +24,6 @@ export function directoryOptions(input: DirectoryFilter) {
   return {
     queryKey: eventKeys.directory(filter),
     initialPageParam: Number(PAGINATION.first),
-    getNextPageParam: (last: DirectoryPage) => last.nextPage,
+    getNextPageParam: (last: DirectoryPage) => last.pagination.nextPage,
   };
 }

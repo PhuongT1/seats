@@ -8,25 +8,32 @@ export function useRows(eventId: number, initial: InspectorRows) {
     queryKey: [
       "inspector",
       eventId,
-      initial.current,
-      initial.limit,
+      initial.pagination.page,
+      initial.pagination.limit,
       initial.rows.map((row) => row.id),
-      initial.total,
+      initial.pagination.total,
     ],
-    initialPageParam: initial.current,
-    initialData: { pages: [initial], pageParams: [initial.current] },
+    initialPageParam: initial.pagination.page,
+    initialData: { pages: [initial], pageParams: [initial.pagination.page] },
     staleTime: Infinity,
     retry: false,
     queryFn: async ({ pageParam, signal }) => {
-      const page = await fetchRows(eventId, pageParam, initial.limit, signal);
-      if (page.total !== initial.total || page.current !== pageParam) {
+      const page = await fetchRows(
+        eventId,
+        pageParam,
+        initial.pagination.limit,
+        signal,
+      );
+      if (
+        page.pagination.total !== initial.pagination.total ||
+        page.pagination.page !== pageParam
+      ) {
         router.refresh();
         throw new Error("Registrations changed. Refreshing rows.");
       }
       return page;
     },
-    getNextPageParam: (last) =>
-      last.current < last.pages ? last.current + 1 : null,
+    getNextPageParam: (last) => last.pagination.nextPage,
     gcTime: 0,
   });
 }

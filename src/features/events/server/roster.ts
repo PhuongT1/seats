@@ -1,3 +1,4 @@
+import { countedPage } from "@/lib/http/page-meta";
 import { ORDER } from "@/constants/sorting";
 import type { Prisma } from "@prisma/client";
 import { ROSTER_TAB } from "@/constants/events";
@@ -30,9 +31,7 @@ export async function readRoster(
     return {
       tab,
       total,
-      count,
-      page: current,
-      limit,
+      pagination: countedPage(current, limit, count),
       guests: rows.map(({ id, name, ordinal }) => ({
         id,
         name,
@@ -57,9 +56,7 @@ export async function readRoster(
   return {
     tab,
     total,
-    count,
-    page: current,
-    limit,
+    pagination: countedPage(current, limit, count),
     guests: rows.map(({ id, name, ownerHash }, index) => ({
       id,
       name,

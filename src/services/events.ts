@@ -1,3 +1,4 @@
+import { countedPageSchema, pageMetaSchema } from "@/lib/http/page-meta";
 import { PAGINATION } from "@/constants/pagination";
 import { PATHS, ROSTER_TAB } from "@/constants/events";
 import { SUCCESS, METHOD } from "@/constants/http";
@@ -25,9 +26,7 @@ const guest = z.object({
 const eventView: z.ZodType<RosterPage> = summary.extend({
   guests: guest.array(),
   tab: z.enum(ROSTER_TAB),
-  count,
-  page: positive,
-  limit: positive,
+  pagination: countedPageSchema,
 });
 export function createEvent(input: z.input<typeof eventSchema>) {
   return request({
@@ -52,9 +51,11 @@ export function readDirectory(
     expected: SUCCESS.EVENTS_LISTED,
     schema: z.object({
       items: summary.array(),
-      page: z.literal(page),
-      limit: z.literal(PAGINATION.limit),
-      nextPage: z.literal(page + 1).nullable(),
+      pagination: pageMetaSchema.extend({
+        page: z.literal(page),
+        limit: z.literal(PAGINATION.limit),
+        nextPage: z.literal(page + 1).nullable(),
+      }),
     }),
     signal,
   });
@@ -74,7 +75,10 @@ export function readEvent(
     path: PATHS.event(id) + "?" + params,
     expected: SUCCESS.EVENT_FOUND,
     schema: eventView.refine(
-      (data) => data.tab === tab && data.limit === limit,
+      (data) =>
+        data.tab === tab &&
+        data.pagination.limit === limit &&
+        data.guests.length <= limit,
     ),
     signal,
   });

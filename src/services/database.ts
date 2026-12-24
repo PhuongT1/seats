@@ -1,13 +1,11 @@
+import { countedPageSchema } from "@/lib/http/page-meta";
 import { z } from "zod";
 import { PATHS } from "@/constants/events";
 import { METHOD, SUCCESS } from "@/constants/http";
 import { request } from "@/lib/http/client";
 const positive = z.int().positive();
 const result = z.object({
-  current: positive,
-  limit: positive,
-  pages: positive,
-  total: z.int().nonnegative(),
+  pagination: countedPageSchema,
   rows: z.array(
     z.object({
       id: positive,

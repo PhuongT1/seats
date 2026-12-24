@@ -32,7 +32,7 @@ it("shows the correct event and private-field-free queue across inspector pages"
     type: "integer",
   });
   if (!snapshot.details) throw new Error("Missing rows");
-  expect(snapshot.details.total).toBe(21);
+  expect(snapshot.details.pagination.total).toBe(21);
   expect(snapshot.details.rows).toHaveLength(1);
   expect(snapshot.details.rows[0]).toMatchObject({ eventId: id, position: 20 });
   expect(Object.keys(snapshot.details.rows[0]).sort()).toEqual([
@@ -79,9 +79,13 @@ it("restricts explorer reads to embedded development and validates the page", as
   const second = await read("event=" + id + "&page=2&limit=1");
   expect(await second.json()).toMatchObject({
     data: {
-      current: 2,
-      limit: 1,
-      total: 2,
+      pagination: {
+        page: 2,
+        limit: 1,
+        total: 2,
+        totalPages: 2,
+        nextPage: null,
+      },
       rows: [{ name: "Drew", position: 1 }],
     },
   });
@@ -89,7 +93,7 @@ it("restricts explorer reads to embedded development and validates the page", as
   const body = await response.json();
   expect(body).toMatchObject({
     code: "INSPECTOR_ROWS",
-    data: { total: 1, rows: [{ name: "Morgan", position: 0 }] },
+    data: { pagination: { total: 1 }, rows: [{ name: "Morgan", position: 0 }] },
   });
   expect(JSON.stringify(body)).not.toMatch(/email|ownerHash|@/);
 });

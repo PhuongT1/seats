@@ -1,4 +1,4 @@
-import { PAGINATION } from "@/constants/pagination";
+import { pageMeta } from "@/lib/http/page-meta";
 import { db } from "@/lib/db";
 import { PERIOD, EVENT_SORT_BY } from "@/constants/events";
 import type { RosterQuery } from "../paging";
@@ -45,10 +45,7 @@ export const eventStore: EventStore = {
       }));
     return {
       items,
-      page,
-      limit,
-      nextPage:
-        events.length > limit && page < PAGINATION.maxPage ? page + 1 : null,
+      pagination: pageMeta(page, limit, events.length > limit),
     };
   },
   create: (data) => db.event.create({ data, select: { id: true } }),

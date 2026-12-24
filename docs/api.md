@@ -6,13 +6,15 @@ The [contract](../src/constants/http.ts) owns statuses, stable codes and default
 
 | Method under /api | HTTP | Code | data |
 | --- | --- | --- | --- |
-| GET /events | 200 | EVENTS_LISTED | items, page, limit and nextPage |
+| GET /events | 200 | EVENTS_LISTED | items and pagination |
 | POST /events | 201 | EVENT_CREATED | id |
-| GET /events/:id | 200 | EVENT_FOUND | Event, tab, page, limit, total, count and guests |
+| GET /events/:id | 200 | EVENT_FOUND | Event, tab, total, guests and pagination |
 | POST /events/:id/registrations | 201 | REGISTRATION_CREATED | registrationId and position |
 | DELETE /events/:id/registrations/:registrationId | 200 | REGISTRATION_CANCELED | promoted, either null or an object with id and name |
 
-The local explorer uses `GET /api/database/rows?event=2&page=2&limit=4` in embedded development only. It returns 200 `INSPECTOR_ROWS` with current, pages, limit, total and a page of rows (four by default) in registration order. Each row includes id, eventId, name, createdAt and position. Outside embedded development it returns 404 `INSPECTOR_DISABLED`.
+**Breaking response change.** Read paging fields under `data.pagination` for all three lists. The directory uses `{ page, limit, nextPage }` and reads one extra item to avoid a count query. Rosters and explorer rows also include `total` and `totalPages` there. An empty numbered list reports page 1 of 1 with zero results. A null nextPage ends traversal. Request parameters remain flat.
+
+The local explorer uses `GET /api/database/rows?event=2&page=2&limit=4` in embedded development only. It returns 200 `INSPECTOR_ROWS` with pagination and a page of rows (four by default) in registration order. Each row includes id, eventId, name, createdAt and position. Outside embedded development it returns 404 `INSPECTOR_DISABLED`.
 
 For example, a 201 response with position 0 confirms a seat. Positive positions are one-based waitlist numbers.
 
@@ -49,12 +51,12 @@ Use RequestError.code for branching. NETWORK_ERROR, TIMEOUT and INVALID_RESPONSE
 
 The previous directory array moved to **data.items**. The detail response now contains a window of guests. Use **data.total** for attendance and capacity calculations. Clients relying on an unbounded array must migrate.
 
-- `GET /api/events?period=Upcoming&sortBy=id&order=desc&page=1&limit=4` returns four summaries by default. Use nextPage with the same filters and limit until it is null. Pages beyond the end return an empty array.
+- `GET /api/events?period=Upcoming&sortBy=id&order=desc&page=1&limit=4` returns four summaries by default. Use `pagination.nextPage` with the same filters and limit until it is null. Pages beyond the end return an empty array.
 - Allowed fields are `id` and `startsAt`. Allowed directions are `asc` and `desc`. The default is descending ID for Upcoming and descending start time for Past. Equal start times use ID in the same direction. Replace the old `sort=Newest` with `sortBy=id&order=desc` and `sort=Soonest` with `sortBy=startsAt&order=asc`. Legacy keys return 400 INVALID_INPUT.
 - `GET /api/events/6?tab=attendees&page=2&limit=4` returns only the second page of confirmed attendees.
 - `GET /api/events/6?tab=waitlist&page=1&limit=4` returns the first waiting guests in FIFO order.
 - `GET /api/events/6?tab=personal&page=1&limit=4` returns only this browser’s registrations, including their global waitlist positions. Without an ownership cookie the list is empty.
 
-Omitting parameters selects attendees, page 1. The default limit is 4 for all lists. Read the effective page from `data.page` because out-of-range pages clamp to the last page. Use `data.count` for the selected tab’s pagination and `data.total` for all registrations including the waitlist. Only the selected page appears in `data.guests`. The old combined parameters (`attendees`, `waitlist`, `personal`, `personalLimit`) are rejected. Request each list independently when needed.
+Omitting parameters selects attendees, page 1. The default limit is 4 for all lists. Read the effective page from `data.pagination.page` because out-of-range pages clamp to the last page. Use `data.pagination.total` for the selected tab’s pagination and `data.total` for all registrations including the waitlist. Only the selected page appears in `data.guests`. The old combined parameters (`attendees`, `waitlist`, `personal`, `personalLimit`) are rejected. Request each list independently when needed.
 
 Page numbers must be integers from 1 to 1,000,000. Limits range from 1 to 50. Unknown keys, duplicates and invalid values return HTTP 400 with INVALID_INPUT. The old cursor parameter is no longer accepted. Clients should reset to page 1 on filter, sort or limit changes.

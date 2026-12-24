@@ -128,7 +128,7 @@ it("keeps personal registrations accessible beyond the public page and recalcula
   for (let i = 0; i < 5; i++) await register(id, owner, guest("Me" + i));
   const view = await getEvent(id, owner);
   const own = await getEvent(id, owner, { tab: "personal" });
-  expect(own.count).toBe(5);
+  expect(own.pagination.total).toBe(5);
   expect(view.guests.some((row) => row.mine)).toBe(false);
   expect(own.guests.map((row) => row.position)).toEqual([13, 14, 15, 16]);
   await cancel(id, first.registrationId, "First".padEnd(64, "0"));

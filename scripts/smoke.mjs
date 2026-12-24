@@ -28,9 +28,12 @@ async function call(
 }
 const firstPage = await call("", 200);
 assert.equal(firstPage.json.items.length, 4);
-assert.ok(firstPage.json.nextPage);
+assert.ok(firstPage.json.pagination.nextPage);
 const secondPage = await call(
-  "?page=" + firstPage.json.nextPage + "&limit=" + firstPage.json.limit,
+  "?page=" +
+    firstPage.json.pagination.nextPage +
+    "&limit=" +
+    firstPage.json.pagination.limit,
   200,
 );
 assert.ok(secondPage.json.items.length > 0);

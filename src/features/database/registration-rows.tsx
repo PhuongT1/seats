@@ -11,7 +11,7 @@ export function RegistrationRows({
 }) {
   const query = useRows(eventId, initial);
   const pages = query.data?.pages ?? [initial];
-  const total = pages[0].total;
+  const total = pages[0].pagination.total;
   const rows = pages.flatMap((p) => p.rows);
   return (
     <>

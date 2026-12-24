@@ -1,4 +1,5 @@
 import { ORDER } from "@/constants/sorting";
+import { countedPage } from "@/lib/http/page-meta";
 import { PAGINATION } from "@/constants/pagination";
 import { INSPECTOR_RELATIONS } from "@/constants/database";
 import { Prisma } from "@prisma/client";
@@ -99,7 +100,7 @@ async function readRows(
   page: number,
   limit: number = PAGINATION.limit,
 ) {
-  const { current, skip, take, pages } = pageWindow(total, page, limit);
+  const { current, skip, take } = pageWindow(total, page, limit);
   const rows = await tx.registration.findMany({
     where: { eventId },
     select: { id: true, eventId: true, name: true, createdAt: true },
@@ -108,10 +109,7 @@ async function readRows(
     take,
   });
   return {
-    current,
-    limit,
-    pages,
-    total,
+    pagination: countedPage(current, limit, total),
     rows: rows.map((row, i) => ({
       ...row,
       createdAt: row.createdAt.toISOString(),

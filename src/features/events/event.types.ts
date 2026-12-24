@@ -1,3 +1,4 @@
+import type { PageMeta, CountedPage } from "@/lib/http/page-meta";
 import type { RosterPages, RosterQuery } from "./paging";
 export interface EventInfo {
   id: number;
@@ -15,8 +16,9 @@ export interface Guest {
   position: number;
   mine: boolean;
 }
-export interface RosterPage extends EventSummary, RosterQuery {
-  count: number;
+export interface RosterPage extends EventSummary {
+  tab: RosterQuery["tab"];
+  pagination: CountedPage;
   guests: Guest[];
 }
 export interface EventView extends EventInfo {
@@ -28,7 +30,5 @@ export interface EventView extends EventInfo {
 }
 export interface DirectoryPage {
   items: EventSummary[];
-  page: number;
-  limit: number;
-  nextPage: number | null;
+  pagination: PageMeta;
 }

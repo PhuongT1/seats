@@ -52,7 +52,7 @@ export function useRoster(id: number) {
   );
   // No browser registration means there is no personal page to refresh.
   const [hasPersonal, setHasPersonal] = useState(() =>
-    Boolean(client.getQueryData(personalOptions.queryKey)?.count),
+    Boolean(client.getQueryData(personalOptions.queryKey)?.pagination.total),
   );
   const personal = useQuery({
     ...personalOptions,
@@ -66,11 +66,11 @@ export function useRoster(id: number) {
     ...current,
     guests: current.tab === tab ? current.guests : [],
     personal: own?.guests ?? [],
-    personalTotal: own?.count ?? 0,
+    personalTotal: own?.pagination.total ?? 0,
     pages: {
       ...pages,
-      [tab]: current.tab === tab ? current.page : pages[tab],
-      personal: own?.page ?? pages.personal,
+      [tab]: current.tab === tab ? current.pagination.page : pages[tab],
+      personal: own?.pagination.page ?? pages.personal,
     },
   };
   function go(section: keyof RosterPages, page: number) {
@@ -89,7 +89,7 @@ export function useRoster(id: number) {
     ]);
     if (results[0].status === "rejected" || results[1].status === "rejected")
       return null;
-    setHasPersonal(results[1].value.count > 0);
+    setHasPersonal(results[1].value.pagination.total > 0);
     setWaiting(showWaitlist);
     return results[1].value.guests;
   }
