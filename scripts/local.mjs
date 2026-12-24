@@ -28,11 +28,27 @@ async function run(command, ...args) {
   if (code !== 0 && !signal)
     throw Error(command + " failed with exit code " + code);
 }
-if (
-  !existsSync("node_modules/.bin/next") &&
-  !existsSync("node_modules/.bin/next.cmd")
-)
-  await run("npm", "ci", "--no-audit", "--no-fund");
+// A checkout may be fresh or have node_modules from a previous revision.
+function needsInstall() {
+  const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
+  const root = lock.packages[""];
+  return Object.keys({ ...root.dependencies, ...root.devDependencies }).some(
+    (name) => {
+      const path = "node_modules/" + name;
+      const manifest = path + "/package.json";
+      return (
+        !existsSync(manifest) ||
+        JSON.parse(readFileSync(manifest, "utf8")).version !==
+          lock.packages[path].version
+      );
+    },
+  );
+}
+if (needsInstall()) {
+  console.log("Preparing Seats dependencies from package-lock.json…");
+  await run("npm", "ci", "--include=dev", "--no-audit", "--no-fund");
+}
+console.log("Starting private PostgreSQL…");
 const { default: Postgres } = await import("embedded-postgres");
 const directory = testing
   ? mkdtempSync(resolve(tmpdir(), "seats-"))

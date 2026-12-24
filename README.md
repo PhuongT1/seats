@@ -10,13 +10,13 @@ A small event signup app with a first-in, first-out waitlist. Organizers set a c
 
 From the repository root, choose one option. Both start with six sample events and persist their data independently.
 
-**Node.js** — Use Node 22.13+ or 24 LTS with npm, as a regular user. Tested on macOS with Node 22.23.1.
+**Recommended for reviewers** — With Node.js 22.13+ or 24 LTS and npm on your machine, run this single command as a regular user. No separate install, database setup, Docker, API keys or environment files are needed. The first launch requires internet access. Tested on macOS with Node 22.23.1.
 
 ```sh
 npm run dev
 ```
 
-Open [127.0.0.1:3000](http://127.0.0.1:3000). The first run installs locked dependencies with npm ci, generates Prisma Client, starts a private PostgreSQL 17 instance, applies migrations and seeds an empty database. No system database or .env is needed. Allow network access and npm install scripts for the first run. Local data lives under the ignored data/local directory. Stop with Ctrl+C.
+Open [127.0.0.1:3000](http://127.0.0.1:3000). The launcher installs locked dependencies automatically if needed, starts a private PostgreSQL 17 instance, generates Prisma Client, applies migrations and seeds an empty database. Keep npm install scripts enabled. Local data lives under the ignored data/local directory. Stop with Ctrl+C.
 
 **Docker Compose** — For a production build and a separate PostgreSQL container, run the following instead.
 
@@ -40,7 +40,7 @@ Sample attendees belong to no real browser. Create your own registration to try 
 
 **Ordering and contention.** FIFO follows the order accepted under the event lock, not browser timestamps. The (eventId, id) index supports ordered reads. A unique (eventId, email) constraint rejects duplicates even under contention. Writers for different events can proceed independently. Reading a full roster within each write transaction is a deliberate small-event trade-off. For larger events I would measure lock wait and query plans, paginate rosters and shorten the critical section.
 
-**One Next.js application.** Server-rendered pages and REST handlers share the same TypeScript services. Client components handle forms, local dates and targeted refreshes. The directory uses counts. Only a visible event page polls its roster. This keeps the demo easy to run and avoids maintaining a separate API deployment.
+**One Next.js application.** Server-rendered pages and REST handlers share the same TypeScript services. Client components handle forms, local dates and targeted refreshes. The UI uses Tailwind CSS and locally customized shadcn/ui components for buttons, inputs, dialogs, tabs and capacity indicators. Radix primitives provide keyboard navigation and focus management. The directory uses counts. Only a visible event page polls its roster. This keeps the demo easy to run and avoids maintaining a separate API deployment.
 
 ### Assumptions and limits
 

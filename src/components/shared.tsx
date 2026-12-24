@@ -1,6 +1,7 @@
 "use client";
-import { X, Clock3 } from "lucide-react";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { Clock3 } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { Dialog, DialogTitle, DialogContent } from "./ui/dialog";
 export function Modal({
   title,
   close,
@@ -10,32 +11,20 @@ export function Modal({
   close: () => void;
   children: React.ReactNode;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
   return (
-    <dialog
-      aria-label={title}
-      ref={ref}
-      onCancel={close}
-      className="m-auto w-[94%] max-w-lg rounded-3xl p-6 shadow-2xl sm:p-8"
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
     >
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="heading">{title}</h2>
-        <button
-          type="button"
-          onClick={close}
-          aria-label="Close"
-          className="rounded-full bg-stone-100 p-2"
-        >
-          <X size={18} />
-        </button>
-      </div>
-      {children}
-    </dialog>
+      <DialogContent aria-describedby={undefined}>
+        <DialogTitle className="pr-8 text-2xl font-bold tracking-tight">
+          {title}
+        </DialogTitle>
+        {children}
+      </DialogContent>
+    </Dialog>
   );
 }
 export function Cover({

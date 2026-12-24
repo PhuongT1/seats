@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Users, CalendarDays } from "lucide-react";
 import Link from "next/link";
 import type { EventSummary } from "@/lib/events";
+import { Progress } from "./ui/progress";
 import { Availability, Cover, Time, useTimeZone } from "./shared";
 
 export function Directory({
@@ -111,12 +112,11 @@ function EventCard({
           </span>
           <Availability closed={closed} left={capacity - filled} />
         </div>
-        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-100">
-          <div
-            className="h-full rounded-full bg-[#ff623d]"
-            style={{ width: (filled / capacity) * 100 + "%" }}
-          />
-        </div>
+        <Progress
+          aria-label="Seats filled"
+          className="mt-3 h-1.5"
+          value={(100 * filled) / capacity}
+        />
       </div>
     </Link>
   );

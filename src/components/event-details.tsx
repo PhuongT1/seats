@@ -1,4 +1,8 @@
 "use client";
+import { Button } from "./ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
+import { Progress } from "./ui/progress";
+import { Input } from "./ui/input";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -58,22 +62,41 @@ export function EventDetails({
         </section>
         <Signup state={state} left={left} />
         <section className="panel min-w-0 p-5 sm:p-7">
-          <div className="mb-3 flex gap-6 border-b">
-            {[confirmed, queue].map((people, index) => (
-              <button
-                key={index}
-                aria-pressed={waiting === Boolean(index)}
-                onClick={() => setWaiting(Boolean(index))}
-                className="border-b-2 border-transparent pb-3 text-sm font-bold text-stone-500 aria-pressed:border-[#fc542d] aria-pressed:text-black sm:text-base"
-              >
-                {index ? "Waitlist" : "Attendees"}{" "}
-                <span className="ml-1 rounded-full bg-stone-100 px-2 py-0.5 text-xs">
-                  {people.length}
-                </span>
-              </button>
-            ))}
-          </div>
-          <Roster people={waiting ? queue : confirmed} waiting={waiting} />
+          <Tabs
+            value={waiting ? "queue" : "attendees"}
+            onValueChange={(value) => setWaiting(value === "queue")}
+          >
+            <TabsList
+              aria-label="Guest lists"
+              className="h-auto w-full justify-start gap-5 rounded-none border-b bg-transparent p-0"
+            >
+              {[
+                {
+                  id: "attendees",
+                  label: "Attendees",
+                  count: confirmed.length,
+                },
+                { id: "queue", label: "Waitlist", count: queue.length },
+              ].map((tab) => (
+                <TabsTrigger
+                  key={tab.id}
+                  value={tab.id}
+                  className="rounded-none border-b-2 border-transparent px-0 pb-3 font-bold data-[state=active]:border-accent data-[state=active]:shadow-none sm:text-base"
+                >
+                  {tab.label}
+                  <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs">
+                    {tab.count}
+                  </span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <TabsContent value="attendees">
+              <Roster people={confirmed} waiting={false} />
+            </TabsContent>
+            <TabsContent value="queue">
+              <Roster people={queue} waiting />
+            </TabsContent>
+          </Tabs>
         </section>
       </div>
     </>
@@ -142,12 +165,11 @@ function Signup({
         </span>
         <Availability closed={closed} left={left} />
       </div>
-      <div className="mb-7 mt-3 h-2 overflow-hidden rounded-full bg-stone-100">
-        <div
-          className="h-full rounded-full bg-[#ff623d]"
-          style={{ width: (1 - left / event.capacity) * 100 + "%" }}
-        />
-      </div>
+      <Progress
+        aria-label="Seats filled"
+        className="mb-7 mt-3"
+        value={(100 * (event.capacity - left)) / event.capacity}
+      />
       <h2 className="heading">
         {closed
           ? "Registration closed"
@@ -172,7 +194,7 @@ function Signup({
         >
           <label>
             Full name
-            <input
+            <Input
               autoComplete="name"
               name="name"
               placeholder="Alex Morgan"
@@ -182,7 +204,7 @@ function Signup({
           </label>
           <label>
             Email address
-            <input
+            <Input
               autoComplete="email"
               type="email"
               name="email"
@@ -191,10 +213,10 @@ function Signup({
               required
             />
           </label>
-          <button disabled={busy} className="primary py-3.5 text-base">
+          <Button disabled={busy} size="lg">
             {busy ? "Saving…" : left ? "Reserve my seat" : "Join waitlist"}
             <ArrowRight size={18} />
-          </button>
+          </Button>
           <small className="flex items-center gap-2 text-xs text-stone-600">
             <LockKeyhole size={15} className="shrink-0" />
             Email stays private. Cancel in this browser.
@@ -249,17 +271,19 @@ function Signup({
             {selected.name} will lose their spot. Registering again puts them at
             the end of the line.
           </p>
-          <div className="flex justify-end gap-5">
-            <button onClick={() => select(null)}>Go back</button>
-            <button
-              className="primary bg-red-700"
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="secondary" onClick={() => select(null)}>
+              Go back
+            </Button>
+            <Button
+              variant="destructive"
               onClick={() => {
                 select(null);
                 void mutate({ guest: selected });
               }}
             >
               Yes, cancel
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

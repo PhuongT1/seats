@@ -3,6 +3,23 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 120 2% 13%;
+    --primary: var(--foreground);
+    --primary-foreground: var(--background);
+    --secondary: 60 5% 96%;
+    --secondary-foreground: var(--foreground);
+    --accent: 13 100% 61%;
+    --accent-foreground: var(--foreground);
+    --muted: var(--secondary);
+    --muted-foreground: 100 1% 40%;
+    --destructive: 0 74% 42%;
+    --destructive-foreground: var(--background);
+    --input: 60 4% 82%;
+    --ring: 13 94% 57%;
+  }
+
   body {
     font-family: "DM Sans Variable", system-ui, sans-serif;
     color: #202120;
@@ -22,19 +39,6 @@
     outline: 3px solid #fb7757;
     outline-offset: 3px;
   }
-  dialog {
-    color: inherit;
-  }
-  dialog::backdrop {
-    background: #17151275;
-    backdrop-filter: blur(5px);
-  }
-  body:has(dialog[open]) {
-    overflow: hidden;
-  }
-  input {
-    @apply block w-full min-w-0 rounded-xl border border-black/15 bg-white px-4 py-3 text-base font-normal;
-  }
   label {
     @apply grid min-w-0 gap-2 text-sm font-semibold;
   }
@@ -48,9 +52,6 @@
 @layer components {
   .wrap {
     @apply mx-auto w-[91%] max-w-[1160px];
-  }
-  .primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#202120] px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-[#403f3d];
   }
   .panel {
     @apply rounded-[22px] border border-black/[.09] bg-white shadow-[0_3px_8px_rgba(33,24,14,.035)];

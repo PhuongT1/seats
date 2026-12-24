@@ -1,4 +1,6 @@
 "use client";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 import { Plus, Check } from "lucide-react";
 import { useState } from "react";
 import { Cover, Modal, send, errorText } from "./shared";
@@ -15,10 +17,10 @@ export function CreateEvent() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="primary" onClick={() => setOpen(true)}>
+      <Button onClick={() => setOpen(true)}>
         <Plus size={18} />
         Create event
-      </button>
+      </Button>
       {open && <EventForm close={() => setOpen(false)} />}
     </>
   );
@@ -50,7 +52,7 @@ function EventForm({ close }: { close: () => void }) {
       <form onSubmit={submit} className="grid gap-5">
         <label>
           Event title
-          <input
+          <Input
             name="title"
             required
             maxLength={90}
@@ -59,11 +61,11 @@ function EventForm({ close }: { close: () => void }) {
         </label>
         <label>
           Date and time · {Intl.DateTimeFormat().resolvedOptions().timeZone}
-          <input type="datetime-local" name="time" required />
+          <Input type="datetime-local" name="time" required />
         </label>
         <label>
           Seat capacity
-          <input
+          <Input
             type="number"
             name="capacity"
             min={1}
@@ -100,9 +102,7 @@ function EventForm({ close }: { close: () => void }) {
             {error}
           </p>
         )}
-        <button className="primary" disabled={busy}>
-          {busy ? "Creating…" : "Create event"}
-        </button>
+        <Button disabled={busy}>{busy ? "Creating…" : "Create event"}</Button>
       </form>
     </Modal>
   );
