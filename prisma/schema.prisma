@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+}
+model Event {
+  id Int @id @default(autoincrement())
+  title String @db.VarChar(90)
+  startsAt DateTime @db.Timestamptz(3)
+  capacity Int
+  cover Int @default(0)
+  registrations Registration[]
+  @@index([startsAt,id])
+}
+model Registration {
+  id Int @id @default(autoincrement())
+  eventId Int
+  event Event @relation(fields:[eventId],references:[id],onDelete:Cascade)
+  name String @db.VarChar(60)
+  email String @db.VarChar(254)
+  ownerHash String @db.Char(64)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@unique([eventId,email])
+  @@index([eventId,id])
+}
