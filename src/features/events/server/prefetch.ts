@@ -36,7 +36,7 @@ export async function prefetchEvent(
 ) {
   const client = new QueryClient();
   const tabs = ownerHash ? [selected, ROSTER_TAB.PERSONAL] : [selected];
-  await Promise.all(
+  const [event] = await Promise.all(
     tabs.map((tab) =>
       client.fetchQuery({
         queryKey: eventKeys.roster(id, rosterParams(tab, pages[tab])),
@@ -45,5 +45,8 @@ export async function prefetchEvent(
       }),
     ),
   );
-  return dehydrate(client);
+  return {
+    state: dehydrate(client),
+    event: { title: event.title, startsAt: event.startsAt, id: event.id },
+  };
 }

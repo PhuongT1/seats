@@ -39,7 +39,7 @@ function Details({
   const [copied, setCopied] = useState("");
   async function copy() {
     try {
-      await navigator.clipboard.writeText(location.href);
+      await navigator.clipboard.writeText(location.origin + location.pathname);
       setCopied("Copied");
     } catch {
       setCopied("Copy from address bar");

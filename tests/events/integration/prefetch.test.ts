@@ -14,7 +14,7 @@ it("prefetch isolates two browser sessions and never serializes private fields",
   const id = await setup();
   const owner = "e".repeat(64);
   await register(id, owner, { name: "Jane", email: "Jane@example.org" });
-  const [mine, other] = await Promise.all([
+  const [{ state: mine }, { state: other }] = await Promise.all([
     prefetchEvent(id, owner),
     prefetchEvent(id, null),
   ]);
@@ -28,7 +28,7 @@ it("prefetch isolates two browser sessions and never serializes private fields",
   });
   expect(mine.queries[1].state.data).toMatchObject({
     tab: "personal",
-    count: 1,
+    pagination: { total: 1 },
   });
   expect(other.queries).toHaveLength(1);
   expect(JSON.stringify(mine)).not.toContain(owner);
