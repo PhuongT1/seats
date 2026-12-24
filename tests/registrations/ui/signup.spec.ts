@@ -98,3 +98,62 @@ test("a failed refresh after a committed signup reports stale data without retry
   await expect(page.locator("aside").getByRole("alert")).toHaveCount(0);
   expect(writes).toBe(1);
 });
+test("Morning Run Club keeps its roster and pager stable", async ({ page }) => {
+  await page.goto("/events/6", { waitUntil: "networkidle" });
+  const panel = page.getByRole("region", { name: "Event roster" });
+  const next = panel.getByRole("button", { name: "Next attendees" });
+  const height = () =>
+    panel.evaluate((el) => el.getBoundingClientRect().height);
+  const top = () =>
+    next.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  await expect(panel.getByRole("listitem")).toHaveCount(12);
+  const before = await height(),
+    y = await top();
+  await next.click();
+  await expect(panel.getByRole("listitem")).toHaveCount(4);
+  expect(Math.abs((await height()) - before)).toBeLessThan(1);
+  expect(Math.abs((await top()) - y)).toBeLessThan(1);
+  await capture(page, "stable");
+  await panel.getByRole("tab", { name: /Waitlist/ }).click();
+  await expect(panel.getByText("No one is waiting.")).toBeVisible();
+  expect(Math.abs((await height()) - before)).toBeLessThan(1);
+});
+
+test("registration closes while the form is open", async ({ page }) => {
+  await oneSeat(page);
+  await page.route("**/registrations", (route) =>
+    route.fulfill({
+      status: 409,
+      json: {
+        success: false,
+        code: "REGISTRATION_CLOSED",
+        message: "Registration has closed.",
+      },
+    }),
+  );
+  await fill(page, "Morgan");
+  await page.getByRole("button", { name: "Reserve my seat" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Registration closed" }),
+  ).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await capture(page, "closed");
+});
+test("roster paging", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Sort events").selectOption("Soonest");
+  await page.getByRole("link", { name: /Type in Motion/ }).click();
+  await page.getByRole("button", { name: "Next attendees" }).click();
+  await expect(page.locator("ol li")).toHaveCount(2);
+  await capture(page, "roster-page");
+});
+test("invalid signup focuses the first field", async ({ page }) => {
+  await oneSeat(page);
+  await page.getByLabel("Full name").fill("   ");
+  await page.getByLabel("Email address").fill("bad@");
+  await page.getByRole("button", { name: "Reserve my seat" }).click();
+  await expect(page.getByText("Enter your name")).toBeVisible();
+  await expect(page.getByText("Enter a valid email address.")).toBeVisible();
+  await expect(page.getByLabel("Full name")).toBeFocused();
+  await capture(page, "form-errors");
+});

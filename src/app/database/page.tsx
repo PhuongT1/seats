@@ -1,3 +1,4 @@
+import { inspectorEnabled } from "@/features/database/access";
 import { positive } from "@/features/database/query";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -8,21 +9,17 @@ import { inspectDatabase } from "@/features/database/inspector";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Database", robots: { index: false } };
-type Query = { event?: string; page?: string; eventPage?: string };
+type Query = { event?: string; eventPage?: string };
 export default async function DatabasePage({
   searchParams,
 }: {
   searchParams: Promise<Query>;
 }) {
-  if (
-    process.env.NODE_ENV !== "development" ||
-    process.env.DATABASE_MODE !== "embedded"
-  )
-    notFound();
+  if (!inspectorEnabled()) notFound();
   const query = await searchParams;
   const { tables, ...related } = await inspectDatabase(
     positive(query.event),
-    positive(query.page) ?? 1,
+    1,
     positive(query.eventPage) ?? 1,
   );
   return (

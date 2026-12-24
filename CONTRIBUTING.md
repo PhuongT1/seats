@@ -9,7 +9,7 @@ Use the smallest set of files that owns the behavior. For example, follow [regis
 | Location under src | Responsibility |
 | --- | --- |
 | app/api/.../route.ts | Read route parameters, check origin, resolve session, call one service inside respond. |
-| app/.../page.tsx | Use the event prefetch module and HydrationBoundary for interactive pages. The local database inspector is server-rendered. |
+| app/.../page.tsx | Use the event prefetch module and HydrationBoundary for interactive pages. The local inspector renders its first page on the server and uses useInfiniteQuery for additional rows. |
 | features/&lt;feature&gt;/domain/ | Pure rules such as waitlistPosition. No framework, network or database imports. |
 | features/&lt;feature&gt;/server/*.service.ts | Compose services against EventStore or WithQueue. Keep queue decisions in registration.workflow.ts. |
 | features/&lt;feature&gt;/server/*.postgres.ts | Own Prisma access, transaction scope and database locking. |

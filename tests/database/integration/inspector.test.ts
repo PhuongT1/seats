@@ -1,5 +1,6 @@
 import { inspectDatabase } from "@/features/database/inspector";
-import { it, expect, afterAll } from "vitest";
+import { GET } from "@/app/api/database/rows/route";
+import { it, expect, afterAll, vi, afterEach } from "vitest";
 import { db } from "@/lib/db";
 import { register } from "@/features/registrations/server/registration.service";
 import { createEvent } from "@/features/events/server/event.service";
@@ -18,16 +19,17 @@ it("shows the correct event and private-field-free queue across inspector pages"
   await Promise.all(
     Array.from({ length: 21 }, (_, i) => join(id, "Guest" + i)),
   );
-  const snapshot = await inspectDatabase(id, 2);
+  const snapshot = await inspectDatabase(id, 4);
   expect(snapshot.tables).toContainEqual({
     tableName: "Registration",
     columnName: "eventId",
     type: "integer",
   });
-  expect(snapshot.total).toBe(21);
-  expect(snapshot.rows).toHaveLength(1);
-  expect(snapshot.rows[0]).toMatchObject({ eventId: id, position: 20 });
-  expect(Object.keys(snapshot.rows[0]).sort()).toEqual([
+  if (!snapshot.details) throw new Error("Missing rows");
+  expect(snapshot.details.total).toBe(21);
+  expect(snapshot.details.rows).toHaveLength(3);
+  expect(snapshot.details.rows[0]).toMatchObject({ eventId: id, position: 18 });
+  expect(Object.keys(snapshot.details.rows[0]).sort()).toEqual([
     "createdAt",
     "eventId",
     "id",
@@ -48,4 +50,28 @@ it("bounds the explorer event picker and resolves a direct event link", async ()
   const first = await inspectDatabase(undefined, 1, 1);
   expect(first.events).toHaveLength(20);
   expect(first.events.some((row) => row.id === id)).toBe(false);
+});
+
+afterEach(() => vi.unstubAllEnvs());
+it("restricts explorer reads to embedded development and validates the page", async () => {
+  const read = async (query: string) =>
+    GET(new Request("http://localhost/api/database/rows?" + query));
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("DATABASE_MODE", "embedded");
+  expect((await read("event=1&page=1")).status).toBe(404);
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("DATABASE_MODE", "external");
+  expect((await read("event=1&page=1")).status).toBe(404);
+  vi.stubEnv("DATABASE_MODE", "embedded");
+  expect((await read("event=1&page=0")).status).toBe(400);
+  const id = await setup();
+  await join(id, "Morgan");
+  const response = await read("event=" + id + "&page=1");
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(body).toMatchObject({
+    code: "INSPECTOR_ROWS",
+    data: { total: 1, rows: [{ name: "Morgan", position: 0 }] },
+  });
+  expect(JSON.stringify(body)).not.toMatch(/email|ownerHash|@/);
 });

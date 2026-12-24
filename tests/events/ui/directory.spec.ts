@@ -5,7 +5,6 @@ import {
   hold,
   pending,
   oneSeat,
-  fill,
 } from "../../support/browser";
 test("directory and archived event", async ({ page }) => {
   await page.goto("/");
@@ -84,29 +83,12 @@ test("missing event has a way back, dialogs support Escape, and links can be cop
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     page.url(),
   );
-  await page.route("**/registrations", (route) =>
-    route.fulfill({
-      status: 409,
-      json: {
-        success: false,
-        code: "REGISTRATION_CLOSED",
-        message: "Registration has closed.",
-      },
-    }),
-  );
-  await fill(page, "Morgan");
-  await page.getByRole("button", { name: "Reserve my seat" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Registration closed" }),
-  ).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
-  await capture(page, "closed");
 });
 
-test("newest first, bounded loading, roster pages and inline form errors", async ({
+test("newest first, bounded loading and chronological sorting", async ({
   page,
 }) => {
-  const id = await oneSeat(page);
+  await oneSeat(page);
   await page.goto("/");
   await expect(page.locator("main h2").first()).toHaveText("Open studio");
   await expect(page.locator("main h2")).toHaveCount(6);
@@ -123,18 +105,6 @@ test("newest first, bounded loading, roster pages and inline form errors", async
   await expect(page.locator("main h2").first()).toHaveText(
     "Sunrise Hiking Club",
   );
-  await page.getByRole("link", { name: /Type in Motion/ }).click();
-  await page.getByRole("button", { name: "Next attendees" }).click();
-  await expect(page.locator("ol li")).toHaveCount(2);
-  await capture(page, "roster-page");
-  await page.goto("/events/" + id);
-  await page.getByLabel("Full name").fill("   ");
-  await page.getByLabel("Email address").fill("bad@");
-  await page.getByRole("button", { name: "Reserve my seat" }).click();
-  await expect(page.getByText("Enter your name")).toBeVisible();
-  await expect(page.getByText("Enter a valid email address.")).toBeVisible();
-  await expect(page.getByLabel("Full name")).toBeFocused();
-  await capture(page, "form-errors");
 });
 
 test("small phones keep navigation and the inspector inside the viewport", async ({

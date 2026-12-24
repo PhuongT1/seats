@@ -1,3 +1,4 @@
+import { RegistrationRows } from "./registration-rows";
 import { EventPicker } from "./event-picker";
 import { ArrowUpRight } from "lucide-react";
 import { PATHS } from "@/constants/events";
@@ -8,10 +9,7 @@ export function RelatedRows({
   eventPage,
   eventPages,
   selected,
-  current,
-  total,
-  rows,
-  pages,
+  details,
 }: Omit<Snapshot, "tables">) {
   return (
     <section className="panel p-5 sm:p-7">
@@ -53,74 +51,13 @@ export function RelatedRows({
               Open event <ArrowUpRight size={16} />
             </Link>
           </div>
-          <p className="mb-3 text-sm">
-            <code>Registration.eventId = {selected.id}</code> · {total} rows
-          </p>
-          <div className="overflow-x-auto">
-            <table className="w-full whitespace-nowrap text-left text-sm">
-              <thead>
-                <tr>
-                  {[
-                    "id",
-                    "eventId",
-                    "name",
-                    "createdAt (UTC)",
-                    "Status · derived",
-                  ].map((label) => (
-                    <th key={label} className="py-3 pr-5 font-semibold">
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr className="border-t" key={row.id}>
-                    <td className="py-3 pr-5">{row.id}</td>
-                    <td className="pr-5 font-mono text-indigo-700">
-                      {row.eventId}
-                    </td>
-                    <td className="pr-5">{row.name}</td>
-                    <td className="pr-5 text-stone-600">
-                      {row.createdAt
-                        .toISOString()
-                        .slice(0, 19)
-                        .replace("T", " ")}
-                    </td>
-                    <td>
-                      <span
-                        className={
-                          "chip " +
-                          (row.position
-                            ? "bg-amber-100 text-amber-900"
-                            : "bg-emerald-100 text-emerald-900")
-                        }
-                      >
-                        {row.position
-                          ? "Waitlist #" + row.position
-                          : "Confirmed"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {pages > 1 && (
-            <nav className="my-4 flex gap-4 text-sm">
-              {current > 1 && (
-                <Link href={"?event=" + selected.id + "&page=" + (current - 1)}>
-                  Previous
-                </Link>
-              )}
-              {current} / {pages}
-              {current < pages && (
-                <Link href={"?event=" + selected.id + "&page=" + (current + 1)}>
-                  Next
-                </Link>
-              )}
-            </nav>
-          )}
+          {details && (
+            <RegistrationRows
+              key={selected.id}
+              eventId={selected.id}
+              initial={details}
+            />
+          )}{" "}
           <p className="muted mt-4">
             Ordered by registration ID. The first {selected.capacity} rows hold
             seats. Status is calculated on read. Email and session hashes are

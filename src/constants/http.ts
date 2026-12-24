@@ -11,6 +11,7 @@ export const HTTP = {
 } as const;
 
 export const successStatus = {
+  INSPECTOR_ROWS: HTTP.OK,
   EVENTS_LISTED: HTTP.OK,
   EVENT_FOUND: HTTP.OK,
   EVENT_CREATED: HTTP.CREATED,
@@ -22,6 +23,7 @@ export const failures = {
   INVALID_INPUT: [HTTP.BAD_REQUEST, "Check the submitted fields."],
   INVALID_JSON: [HTTP.BAD_REQUEST, "Expected a valid JSON body."],
   ORIGIN_REJECTED: [HTTP.FORBIDDEN, "Cross-site request rejected."],
+  INSPECTOR_DISABLED: [HTTP.NOT_FOUND, "Database explorer unavailable."],
   EVENT_NOT_FOUND: [HTTP.NOT_FOUND, "Event not found."],
   REGISTRATION_NOT_FOUND: [
     HTTP.NOT_FOUND,

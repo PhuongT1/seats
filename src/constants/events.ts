@@ -18,6 +18,7 @@ export const DEFAULT_FILTER = {
 export const PATHS = {
   home: "/",
   database: "/database",
+  inspectorRows: "/database/rows",
   events: "/events",
   event: (id: number) => PATHS.events + "/" + id,
   registrations: (id: number) => PATHS.event(id) + "/registrations",

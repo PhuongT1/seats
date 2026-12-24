@@ -19,10 +19,12 @@ export function GuestLists({
   const { guests, total, capacity, pages } = event;
   const section = waiting ? "waitlist" : "attendees";
   const going = Math.min(total, capacity);
+  const maxRows = Math.min(PAGE_SIZE.roster, Math.max(going, total - going));
+  const hasPager = Math.max(going, total - going) > PAGE_SIZE.roster;
   const confirmed = guests.filter((g) => !g.position);
   const queue = guests.filter((g) => g.position);
   return (
-    <section className="panel min-w-0 p-5 sm:p-7">
+    <section aria-label="Event roster" className="panel min-w-0 p-5 sm:p-7">
       <Tabs
         value={waiting ? "queue" : "attendees"}
         onValueChange={(value) => setWaiting(value === "queue")}
@@ -51,21 +53,36 @@ export function GuestLists({
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="attendees">
-          <Roster people={confirmed} waiting={false} />
-        </TabsContent>
-        <TabsContent value="queue">
-          <Roster people={queue} waiting />
-        </TabsContent>
+        {/* Reserve the same row tracks for short pages and the empty tab. */}
+        <div
+          className="mt-2 min-h-[var(--mobile-height)] sm:min-h-[var(--desktop-height)]"
+          style={
+            {
+              "--mobile-height": maxRows * 3.75 + "rem",
+              "--desktop-height": Math.ceil(maxRows / 2) * 3.75 + "rem",
+            } as React.CSSProperties
+          }
+        >
+          <TabsContent className="mt-0" value="attendees">
+            <Roster people={confirmed} waiting={false} />
+          </TabsContent>
+          <TabsContent className="mt-0" value="queue">
+            <Roster people={queue} waiting />
+          </TabsContent>
+        </div>
       </Tabs>
-      <Pager
-        label={section}
-        size={PAGE_SIZE.roster}
-        total={waiting ? total - going : going}
-        page={pages[section]}
-        busy={busy}
-        onPage={(page) => go(section, page)}
-      />
+      <div className={hasPager ? "pt-3 min-h-[3.8125rem]" : undefined}>
+        {hasPager && (
+          <Pager
+            label={section}
+            size={PAGE_SIZE.roster}
+            total={waiting ? total - going : going}
+            page={pages[section]}
+            busy={busy}
+            onPage={(page) => go(section, page)}
+          />
+        )}{" "}
+      </div>
     </section>
   );
 }

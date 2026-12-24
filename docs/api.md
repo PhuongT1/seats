@@ -12,6 +12,8 @@ The [contract](../src/constants/http.ts) owns statuses, stable codes and default
 | POST /events/:id/registrations | 201 | REGISTRATION_CREATED | registrationId and position |
 | DELETE /events/:id/registrations/:registrationId | 200 | REGISTRATION_CANCELED | promoted, either null or an object with id and name |
 
+The local explorer uses `GET /api/database/rows?event=2&page=2` in embedded development only. It returns 200 `INSPECTOR_ROWS` with current, pages, total and up to six rows in registration order. Each row includes id, eventId, name, createdAt and position. Outside embedded development it returns 404 `INSPECTOR_DISABLED`.
+
 For example, a 201 response with position 0 confirms a seat. Positive positions are one-based waitlist numbers.
 
 ```json

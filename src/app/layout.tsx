@@ -2,7 +2,10 @@ import "@fontsource-variable/dm-sans";
 import "./globals.css";
 import { QueryProvider } from "./query-provider";
 import Link from "next/link";
-import { Database, Ticket } from "lucide-react";
+import { inspectorEnabled } from "@/features/database/access";
+import { Navigation } from "@/components/navigation";
+import { PATHS } from "@/constants/events";
+import { Ticket } from "lucide-react";
 import { CreateEvent } from "@/features/events/components/create-event";
 
 export const metadata = {
@@ -15,10 +18,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <QueryProvider>
           <header className="border-b border-black/[.08] bg-white">
-            <nav className="wrap flex h-[76px] items-center justify-between">
+            <nav
+              aria-label="Main"
+              className="wrap grid grid-cols-[1fr_auto] items-center py-2 sm:flex sm:min-h-[76px] sm:gap-5"
+            >
               <Link
-                href="/"
-                className="flex items-center gap-1 text-2xl min-[360px]:gap-2 min-[360px]:text-[30px] font-black tracking-[-.065em]"
+                href={PATHS.home}
+                className="mr-auto flex items-center gap-1 text-2xl min-[360px]:gap-2 min-[360px]:text-[30px] font-black tracking-[-.065em]"
               >
                 <Ticket
                   className="-rotate-[24deg] text-[#fc542d]"
@@ -27,21 +33,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 />
                 Seats
               </Link>
-              <div className="flex items-center gap-2 sm:gap-5">
-                {process.env.NODE_ENV === "development" &&
-                  process.env.DATABASE_MODE === "embedded" && (
-                    <Link
-                      href="/database"
-                      aria-label="Database"
-                      title="Database"
-                      className="flex items-center gap-2 rounded-full p-2 text-sm font-semibold hover:bg-stone-100"
-                    >
-                      <Database size={18} />
-                      <span className="hidden sm:inline">Database</span>
-                    </Link>
-                  )}
-                <CreateEvent />
+              <div className="col-span-2 row-start-2 mt-1 sm:mt-0">
+                <Navigation showDatabase={inspectorEnabled()} />
               </div>
+              <CreateEvent />
             </nav>
           </header>
           <main className="wrap pb-20 pt-9 md:pt-12">{children}</main>

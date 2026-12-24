@@ -1,4 +1,5 @@
 import { PAGE_SIZE } from "@/constants/pagination";
+import type { Prisma } from "@prisma/client";
 import { db } from "../../lib/db";
 import { waitlistPosition } from "../registrations/domain/queue";
 
@@ -50,34 +51,76 @@ export async function inspectDatabase(
         events.find((e) => e.id === eventId) ??
         events.find((e) => e._count.registrations > e.capacity) ??
         events[0];
-      const total = selected?._count.registrations ?? 0;
-      const { pages, current, skip, take } = pageWindow(total, page);
-      const rows = selected
-        ? await tx.registration.findMany({
-            where: { eventId: selected.id },
-            select: { id: true, eventId: true, name: true, createdAt: true },
-            orderBy: { id: "asc" },
-            skip,
-            take,
-          })
-        : [];
+      const details = selected
+        ? await readRows(
+            tx,
+            selected.id,
+            selected.capacity,
+            selected._count.registrations,
+            page,
+          )
+        : null;
       return {
         eventPages: window.pages,
         eventPage: window.current,
         tables,
         events,
         selected,
-        total,
-        pages,
-        current,
-        rows: rows.map((row, i) => ({
-          ...row,
-          position: waitlistPosition(skip + i, selected!.capacity),
-        })),
+        details,
       };
     },
     { isolationLevel: "RepeatableRead" },
   );
 }
 
+async function readRows(
+  tx: Prisma.TransactionClient,
+  eventId: number,
+  capacity: number,
+  total: number,
+  page: number,
+) {
+  const { current, skip, take, pages } = pageWindow(
+    total,
+    page,
+    PAGE_SIZE.inspectorRows,
+  );
+  const rows = await tx.registration.findMany({
+    where: { eventId },
+    select: { id: true, eventId: true, name: true, createdAt: true },
+    orderBy: { id: "asc" },
+    skip,
+    take,
+  });
+  return {
+    current,
+    pages,
+    total,
+    rows: rows.map((row, i) => ({
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+      position: waitlistPosition(skip + i, capacity),
+    })),
+  };
+}
+export function inspectRows(eventId: number, page: number) {
+  return db.$transaction(
+    async (tx) => {
+      const event = await tx.event.findUnique({
+        where: { id: eventId },
+        select: { capacity: true, _count: { select: { registrations: true } } },
+      });
+      return event
+        ? readRows(
+            tx,
+            eventId,
+            event.capacity,
+            event._count.registrations,
+            page,
+          )
+        : null;
+    },
+    { isolationLevel: "RepeatableRead" },
+  );
+}
 export type Snapshot = Awaited<ReturnType<typeof inspectDatabase>>;

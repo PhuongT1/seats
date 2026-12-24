@@ -5,8 +5,11 @@ export function positive(value?: string) {
   return Number.isSafeInteger(n) ? n : undefined;
 }
 
-export function pageWindow(total: number, requested: number) {
-  const take = PAGE_SIZE.inspector;
+export function pageWindow(
+  total: number,
+  requested: number,
+  take: number = PAGE_SIZE.inspector,
+) {
   const pages = Math.max(1, Math.ceil(total / take));
   const current = Math.min(pages, Math.max(1, requested));
   return { pages, current, skip: (current - 1) * take, take };

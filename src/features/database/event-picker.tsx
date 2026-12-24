@@ -1,4 +1,5 @@
 "use client";
+import { PATHS } from "@/constants/events";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PendingButton } from "@/components/pending-button";
@@ -21,7 +22,8 @@ export function EventPicker({
         const event = Number(new FormData(e.currentTarget).get("event"));
         transition(() => {
           if (event === id) router.refresh();
-          else router.push("/database?event=" + event, { scroll: false });
+          else
+            router.push(PATHS.database + "?event=" + event, { scroll: false });
         });
       }}
     >

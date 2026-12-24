@@ -68,7 +68,7 @@ Each registration points to exactly one event through `Registration.eventId → 
 
 **Walkthrough.** On a fresh installation, select Vinyl Listening Night. Its capacity is 8 and there are 10 active rows. In ascending registration ID order, rows 1–8 are confirmed, row 9 is waiting at #1 and row 10 at #2. Position is calculated from row order, never by subtracting IDs. A cancellation removes a row. Use a new one-seat event to see this happen with registrations you own.
 
-The explorer runs only in embedded development mode. It reads a consistent snapshot and pages both the event picker and registration rows in groups of 20. Column names are visible, but email and session digest values are never fetched for display. [Prisma schema](prisma/schema.prisma) · [SQL constraints and indexes](prisma/migrations/20261224000000_init/migration.sql).
+The explorer runs only in embedded development mode. It reads a consistent snapshot and lists 20 events per page. Load more appends six registration rows at a time. Column names are visible, but email and session digest values are never fetched for display. [Prisma schema](prisma/schema.prisma) · [SQL constraints and indexes](prisma/migrations/20261224000000_init/migration.sql).
 
 ### Optional external database
 

@@ -15,7 +15,7 @@ export function Pager({ label, page, total, size, busy, onPage }: PagerProps) {
     <nav
       aria-label={label}
       aria-busy={busy}
-      className="mt-3 flex items-center justify-between gap-2 border-t pt-3 text-sm"
+      className="flex items-center justify-between gap-2 border-t pt-3 text-sm"
     >
       <Button
         aria-label={"Previous " + label}
