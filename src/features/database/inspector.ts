@@ -1,9 +1,26 @@
 import { PAGE_SIZE } from "@/constants/pagination";
-import type { Prisma } from "@prisma/client";
+import { INSPECTOR_RELATIONS } from "@/constants/database";
+import { Prisma } from "@prisma/client";
 import { db } from "../../lib/db";
 import { waitlistPosition } from "../registrations/domain/queue";
 
 import { pageWindow } from "./query";
+
+type RelationEnd = {
+  [K in Prisma.ModelName]: {
+    table: K;
+    column: keyof Prisma.TypeMap["model"][K]["payload"]["scalars"] & string;
+    note: string;
+  };
+}[Prisma.ModelName];
+
+const relations: readonly { parent: RelationEnd; child: RelationEnd }[] =
+  INSPECTOR_RELATIONS;
+export const inspectorTables = [
+  ...new Set(
+    relations.flatMap(({ parent, child }) => [parent.table, child.table]),
+  ),
+];
 
 // The inspector only reads application tables. Never expose connection details,
 // emails, session digests or a user-supplied SQL statement.
@@ -23,7 +40,7 @@ export async function inspectDatabase(
  WHEN data_type='timestamp with time zone' THEN 'timestamptz'
  ELSE data_type::text END AS type
  FROM information_schema.columns WHERE table_schema='public'
- AND table_name IN ('Event','Registration') ORDER BY table_name,ordinal_position`;
+ AND table_name IN (${Prisma.join(inspectorTables)}) ORDER BY table_name,ordinal_position`;
       const eventCount = await tx.event.count();
       const rank = eventId
         ? await tx.event.count({ where: { id: { lt: eventId } } })

@@ -61,3 +61,10 @@ Implementation references include [TanStack SSR](https://tanstack.com/query/late
 Use `tests/<feature>/unit`, `tests/<feature>/integration` and `tests/<feature>/ui`. Put shared browser helpers in `tests/support` and HTTP contract checks in `tests/http`. Keep setup local to the scenario. Each spec must run on its own against fresh fixtures.
 
 Run `npm test -- tests/registrations` for a single feature with its temporary database or `npm run test:ui -- tests/database` for browser checks. Run `npm run test:unit` or `npm run test:integration` to select a test level across features.
+
+## Adding a database relationship
+
+1. Add the model, relation, uniqueness rules and indexes to prisma/schema.prisma. Create a new migration on a disposable development database, review its SQL and test with existing rows and a clean database.
+2. Keep the inspector opt-in. For a one-to-many relation with an id primary key, add the parent and child columns to [INSPECTOR_RELATIONS](src/constants/database.ts). Prisma checks the model and field names. The diagram and metadata query share the resulting list. Verify the cardinality and notes against the migration. Other key shapes require a matching diagram change.
+3. The row viewer only displays event registrations. Any additional row view needs an explicit projection, pagination, the embedded-development guard and privacy tests. Never accept SQL or a table name from the browser.
+4. Extend feature tests for ordering, data boundaries, foreign key behavior and the new UI. Keep seed changes repeatable.

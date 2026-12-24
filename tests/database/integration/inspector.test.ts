@@ -1,4 +1,7 @@
-import { inspectDatabase } from "@/features/database/inspector";
+import {
+  inspectDatabase,
+  inspectorTables,
+} from "@/features/database/inspector";
 import { GET } from "@/app/api/database/rows/route";
 import { it, expect, afterAll, vi, afterEach } from "vitest";
 import { db } from "@/lib/db";
@@ -20,6 +23,9 @@ it("shows the correct event and private-field-free queue across inspector pages"
     Array.from({ length: 21 }, (_, i) => join(id, "Guest" + i)),
   );
   const snapshot = await inspectDatabase(id, 4);
+  expect(new Set(snapshot.tables.map((c) => c.tableName))).toEqual(
+    new Set(inspectorTables),
+  );
   expect(snapshot.tables).toContainEqual({
     tableName: "Registration",
     columnName: "eventId",

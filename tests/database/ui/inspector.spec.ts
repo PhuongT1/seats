@@ -44,3 +44,29 @@ test("local database selection", async ({ page }) => {
     page.getByRole("heading", { name: /Explore events/ }),
   ).toBeVisible();
 });
+test("browse across event pages and open a selected record", async ({
+  page,
+}) => {
+  for (let i = 0; i < 11; i++) {
+    const response = await page.request.post("/api/events", {
+      data: {
+        title: "Gallery " + i,
+        capacity: 4,
+        startsAt: "2099-02-01T12:00:00Z",
+      },
+    });
+    expect(response.status()).toBe(201);
+  }
+  await page.goto("/database");
+  await page.getByRole("link", { name: "Next events" }).click();
+  await page.getByRole("link", { name: "Previous events" }).click();
+  await page.getByRole("link", { name: "Open event" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Vinyl Listening Night" }),
+  ).toBeVisible();
+  await page.goto("/database");
+  await page.getByRole("link", { name: "All events" }).click();
+  await expect(
+    page.getByRole("heading", { name: /Explore events/ }),
+  ).toBeVisible();
+});
