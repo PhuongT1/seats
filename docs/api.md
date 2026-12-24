@@ -37,6 +37,14 @@ A 409 response for a duplicate keeps the input editable.
 
 Use RequestError.code for branching. NETWORK_ERROR, TIMEOUT and INVALID_RESPONSE are client outcomes. Canceled reads propagate cancellation. Never automatically replay writes after a lost response. A failed read following a successful mutation must preserve its confirmation. The browser stores a session cookie on signup. Cancellation checks both the event and the session. Responses use private, no-store caching.
 
+## Directory filters
+
+`GET /api/events?q=clay&days=30&period=Upcoming&sortBy=startsAt&order=asc&page=1&limit=4`
+
+- Optional `q` matches part of a title case-insensitively. It accepts 1–90 characters after trimming. Percent signs and underscores are literal. Matching runs before ordering and paging. For a large catalog, measure the substring query before adding a trigram index.
+- Optional `days` is either `7` or `30`. The server applies a rolling window in 24-hour units forward for Upcoming and backward for Past. Omit the field to show all dates within the selected period.
+- In the browser, `/?page=2` means display two batches. The API returns only the requested page. SSR prefetches up to ten batches, stopping at the last page. Longer lists resume in the browser.
+
 ## Paging contract
 
 The previous directory array moved to **data.items**. The detail response now contains a window of guests. Use **data.total** for attendance and capacity calculations. Clients relying on an unbounded array must migrate.

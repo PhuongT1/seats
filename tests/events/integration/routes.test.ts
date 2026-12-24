@@ -240,3 +240,32 @@ it("pages both public sections independently without restarting queue positions"
   ])
     expect((await read(q)).status).toBe(400);
 });
+
+it("filters titles literally and applies the rolling date window before pagination", async () => {
+  const find = async (q: string) =>
+    list(new Request("http://localhost/api/events?" + q));
+  await create(post({ ...input, title: "Ceramics 100%_A" }));
+  await create(
+    post({
+      ...input,
+      title: "Ceramics 100xxA",
+      startsAt: new Date(Date.now() + 15 * 86400000).toISOString(),
+    }),
+  );
+  for (const [query, count] of [
+    ["q=CERAMICS&days=7", 1],
+    ["q=ceramics&days=30", 2],
+    ["q=100%25_", 1],
+  ] as const) {
+    const result = await (await find(query)).json();
+    expect(result.data.items).toHaveLength(count);
+  }
+  for (const bad of [
+    "days=0",
+    "days=8",
+    "q=%20",
+    "q=test&q=test",
+    "q=" + "x".repeat(91),
+  ])
+    expect((await find(bad)).status).toBe(400);
+});

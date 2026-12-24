@@ -10,6 +10,7 @@ export const COVERS = [
 export const EVENT_LIMITS = { title: 90, capacity: 10000 } as const;
 export const REFRESH_MS = { directory: 15000, rosterStale: 30000 } as const;
 
+export const DATE_RANGE = { WEEK: "7", MONTH: "30" } as const;
 export const PERIOD = { UPCOMING: "Upcoming", PAST: "Past" } as const;
 export const EVENT_SORT_BY = { ID: "id", START: "startsAt" } as const;
 export const SORT = { NEWEST: "Newest", SOONEST: "Soonest" } as const;

@@ -2,6 +2,8 @@ import { ORDER } from "@/constants/sorting";
 import { PAGINATION } from "@/constants/pagination";
 import {
   PERIOD,
+  DATE_RANGE,
+  EVENT_LIMITS,
   DIRECTORY_SORT,
   ARCHIVE_SORT,
   EVENT_SORT_BY,
@@ -16,6 +18,14 @@ export const directorySchema = z
     period: z.enum(PERIOD).default(DEFAULT_FILTER.period),
     sortBy: z.enum(EVENT_SORT_BY).optional(),
     order: z.enum(ORDER).default(ORDER.DESC),
+    q: z
+      .string()
+      .trim()
+      .min(1)
+      .max(EVENT_LIMITS.title)
+      .refine((value) => !value.includes("\0"))
+      .optional(),
+    days: z.enum(DATE_RANGE).optional(),
     ...pagingFields,
   })
   .transform(({ period, sortBy, ...rest }) => ({
@@ -27,19 +37,25 @@ export const directorySchema = z
   }));
 
 export type DirectoryFilter = {
+  q?: string;
+  days?: (typeof DATE_RANGE)[keyof typeof DATE_RANGE];
   period: (typeof PERIOD)[keyof typeof PERIOD];
   sort: keyof typeof DIRECTORY_SORT;
 };
 export type DirectoryParams = Pick<
   z.output<typeof directorySchema>,
-  "period" | "sortBy" | "order"
+  "period" | "sortBy" | "order" | "q" | "days"
 >;
 export function directoryParams({
   period,
   sort,
+  q,
+  days,
 }: DirectoryFilter): DirectoryParams {
   return {
     period,
+    ...(q ? { q } : {}),
+    ...(days ? { days } : {}),
     ...(period === PERIOD.PAST ? ARCHIVE_SORT : DIRECTORY_SORT[sort]),
   };
 }

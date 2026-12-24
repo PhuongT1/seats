@@ -6,10 +6,21 @@ import type { EventStore } from "./event.store";
 import { readRoster } from "./roster";
 
 export const eventStore: EventStore = {
-  async list({ period, sortBy, order, page, limit }) {
+  async list({ period, sortBy, order, page, limit, q, days }) {
     const past = period === PERIOD.PAST;
+    const now = new Date();
+    const boundary = days
+      ? new Date(now.getTime() + (past ? -1 : 1) * Number(days) * 86400000)
+      : undefined;
+    // Prisma uses ILIKE. Search for literal percent, underscore and backslash.
+    const title = q?.replace(/[\\%_]/g, (char) => "\\" + char);
     const events = await db.event.findMany({
-      where: { startsAt: past ? { lte: new Date() } : { gt: new Date() } },
+      where: {
+        startsAt: past
+          ? { lte: now, ...(boundary && { gte: boundary }) }
+          : { gt: now, ...(boundary && { lte: boundary }) },
+        ...(title && { title: { contains: title, mode: "insensitive" } }),
+      },
       orderBy:
         sortBy === EVENT_SORT_BY.START
           ? [{ startsAt: order }, { id: order }]
