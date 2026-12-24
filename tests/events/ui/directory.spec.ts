@@ -96,7 +96,7 @@ test("newest first, bounded loading and chronological sorting", async ({
   await expect(page.locator("main h2").first()).toHaveText("Open studio");
   await expect(page.locator("main h2")).toHaveCount(6);
   await expect(page.getByRole("button", { name: "Load more" })).toBeVisible();
-  const release = await hold(page, "**/api/events?*cursor=*");
+  const release = await hold(page, "**/api/events?*page=2&limit=6");
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   try {
     await pending(page, "Loading events…");
@@ -148,7 +148,7 @@ test("server hydration avoids duplicate API reads and an empty archive is recove
         json: {
           success: true,
           code: "EVENTS_LISTED",
-          data: { items: [], nextCursor: null },
+          data: { items: [], page: 1, limit: 6, nextPage: null },
         },
       }),
     { times: 1 },
@@ -166,7 +166,9 @@ test("keyboard load more recovers after a rejected request", async ({
   });
   await page.goto("/");
   const more = page.getByRole("button", { name: "Load more" });
-  await page.route("**/api/events?*cursor=*", (r) => r.abort(), { times: 1 });
+  await page.route("**/api/events?*page=2&limit=6", (r) => r.abort(), {
+    times: 1,
+  });
   await more.focus();
   await more.press("Enter");
   await expect(page.locator("main h2")).toHaveCount(6);

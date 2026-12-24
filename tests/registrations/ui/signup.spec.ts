@@ -88,7 +88,7 @@ test("a failed refresh after a committed signup reports stale data without retry
       writes++;
   });
   await fill(page, "Taylor");
-  await page.route("**/api/events/" + id, (route) => route.abort());
+  await page.route("**/api/events/" + id + "?*", (route) => route.abort());
   await page.getByRole("button", { name: "Reserve my seat" }).click();
   await expect(page.getByText("Your seat is confirmed!")).toBeVisible();
   await expect(page.locator("aside").getByRole("alert")).toContainText(
@@ -98,7 +98,7 @@ test("a failed refresh after a committed signup reports stale data without retry
     page.getByRole("button", { name: "Reserve my seat" }),
   ).toHaveCount(0);
   await capture(page, "offline");
-  await page.unroute("**/api/events/" + id);
+  await page.unroute("**/api/events/" + id + "?*");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
   await expect(page.locator("aside").getByRole("alert")).toHaveCount(0);

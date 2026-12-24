@@ -3,7 +3,7 @@ import {
   createEvent,
   listEvents,
 } from "@/features/events/server/event.service";
-import { parseParams } from "@/features/events/paging";
+import { parseParams } from "@/lib/http/pagination";
 import { body, respond } from "@/lib/http/server";
 export function GET(req: Request) {
   return respond(SUCCESS.EVENTS_LISTED, () => listEvents(parseParams(req)));

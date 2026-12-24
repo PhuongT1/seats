@@ -28,8 +28,11 @@ async function call(
 }
 const firstPage = await call("", 200);
 assert.equal(firstPage.json.items.length, 6);
-assert.ok(firstPage.json.nextCursor);
-const secondPage = await call("?cursor=" + firstPage.json.nextCursor, 200);
+assert.ok(firstPage.json.nextPage);
+const secondPage = await call(
+  "?page=" + firstPage.json.nextPage + "&limit=" + firstPage.json.limit,
+  200,
+);
 assert.ok(secondPage.json.items.length > 0);
 const firstIds = new Set(firstPage.json.items.map((item) => item.id));
 assert.ok(secondPage.json.items.every((item) => !firstIds.has(item.id)));

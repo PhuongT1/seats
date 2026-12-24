@@ -24,5 +24,7 @@ export interface EventView extends EventInfo {
 }
 export interface DirectoryPage {
   items: EventSummary[];
-  nextCursor: number | null;
+  page: number;
+  limit: number;
+  nextPage: number | null;
 }

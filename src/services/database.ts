@@ -5,6 +5,7 @@ import { request } from "@/lib/http/client";
 const positive = z.int().positive();
 const result = z.object({
   current: positive,
+  limit: positive,
   pages: positive,
   total: z.int().nonnegative(),
   rows: z.array(
@@ -18,10 +19,22 @@ const result = z.object({
   ),
 });
 export type InspectorRows = z.output<typeof result>;
-export function fetchRows(eventId: number, page: number, signal: AbortSignal) {
+export function fetchRows(
+  eventId: number,
+  page: number,
+  limit: number,
+  signal: AbortSignal,
+) {
   return request({
     method: METHOD.GET,
-    path: PATHS.inspectorRows + "?event=" + eventId + "&page=" + page,
+    path:
+      PATHS.inspectorRows +
+      "?event=" +
+      eventId +
+      "&page=" +
+      page +
+      "&limit=" +
+      limit,
     signal,
     expected: SUCCESS.INSPECTOR_ROWS,
     schema: result,

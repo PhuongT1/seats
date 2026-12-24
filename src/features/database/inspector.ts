@@ -96,12 +96,9 @@ async function readRows(
   capacity: number,
   total: number,
   page: number,
+  limit: number = PAGE_SIZE.inspectorRows,
 ) {
-  const { current, skip, take, pages } = pageWindow(
-    total,
-    page,
-    PAGE_SIZE.inspectorRows,
-  );
+  const { current, skip, take, pages } = pageWindow(total, page, limit);
   const rows = await tx.registration.findMany({
     where: { eventId },
     select: { id: true, eventId: true, name: true, createdAt: true },
@@ -111,6 +108,7 @@ async function readRows(
   });
   return {
     current,
+    limit,
     pages,
     total,
     rows: rows.map((row, i) => ({
@@ -120,7 +118,7 @@ async function readRows(
     })),
   };
 }
-export function inspectRows(eventId: number, page: number) {
+export function inspectRows(eventId: number, page: number, limit: number) {
   return db.$transaction(
     async (tx) => {
       const event = await tx.event.findUnique({
@@ -134,6 +132,7 @@ export function inspectRows(eventId: number, page: number) {
             event.capacity,
             event._count.registrations,
             page,
+            limit,
           )
         : null;
     },

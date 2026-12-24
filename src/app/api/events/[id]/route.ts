@@ -1,5 +1,5 @@
 import { SUCCESS } from "@/constants/http";
-import { parseParams } from "@/features/events/paging";
+import { parseParams } from "@/lib/http/pagination";
 import { owner } from "@/lib/session/browser";
 import { getEvent } from "@/features/events/server/event.service";
 import { respond, type Context } from "@/lib/http/server";

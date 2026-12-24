@@ -122,15 +122,35 @@ it("paginates by creation ID, keeps equal start times stable, and rejects ambigu
   expect(data.items.map((e: { id: number }) => e.id)).toEqual(
     ids.slice(2).reverse(),
   );
-  const next = await (await get("cursor=" + data.nextCursor)).json();
+  const next = await (await get("page=" + data.nextPage + "&limit=6")).json();
   expect(next.data.items.slice(0, 2).map((e: { id: number }) => e.id)).toEqual(
     ids.slice(0, 2).reverse(),
   );
-  const sorted = await (await get("sort=Soonest&cursor=" + ids[1])).json();
-  expect(sorted.data.items.map((e: { id: number }) => e.id)).toEqual(
-    ids.slice(2),
+  expect(data).toMatchObject({ page: 1, limit: 6, nextPage: 2 });
+  const small = await (await get("page=2&limit=3")).json();
+  expect(small.data.items.map((e: { id: number }) => e.id)).toEqual(
+    ids.slice(2, 5).reverse(),
   );
-  for (const q of ["cursor=-1", "period=Private", "sort=Soonest&sort=Newest"])
+  const beyond = await (await get("page=1000000&limit=50")).json();
+  expect(beyond.data).toMatchObject({ items: [], nextPage: null });
+  const sorted = await (await get("sort=Soonest&page=1&limit=50")).json();
+  expect(
+    sorted.data.items
+      .filter((e: { id: number }) => ids.includes(e.id))
+      .map((e: { id: number }) => e.id),
+  ).toEqual(ids);
+  for (const q of [
+    "page=0",
+    "page=2&page=3",
+    "page=1000001",
+    "limit=0",
+    "limit=51",
+    "limit=1.5",
+    "limit=2&limit=3",
+    "cursor=1",
+    "period=Private",
+    "sort=Soonest&sort=Newest",
+  ])
     expect((await get(q)).status).toBe(400);
 });
 
@@ -159,4 +179,37 @@ it("moves events into Past at the cutoff and orders by latest start", async () =
       (row: { id: number }) => !ids.includes(row.id),
     ),
   ).toBe(true);
+});
+it("pages both public sections independently without restarting queue positions", async () => {
+  const {
+    data: { id },
+  } = await (await create(post({ ...input, capacity: 2 }))).json();
+  const route = { params: Promise.resolve({ id: String(id) }) };
+  for (const name of ["Ann", "Ben", "Cy", "Dee"]) {
+    expect(
+      (await join(post({ name, email: name + "@example.org" }), route)).status,
+    ).toBe(201);
+  }
+  const read = async (query: string) =>
+    detail(
+      new Request("http://localhost/api/events/" + id + "?" + query),
+      route,
+    );
+  const second = await (
+    await read("page=2&limit=1&personalLimit=1&personal=3")
+  ).json();
+  expect(second.data).toMatchObject({
+    total: 4,
+    guests: [
+      { name: "Ben", position: 0 },
+      { name: "Dee", position: 2 },
+    ],
+    personal: [{ name: "Cy", position: 1 }],
+  });
+  const mixed = await (await read("page=2&limit=1&waitlist=1")).json();
+  expect(mixed.data.guests).toMatchObject([
+    { name: "Ben" },
+    { name: "Cy", position: 1 },
+  ]);
+  expect((await read("limit=51")).status).toBe(400);
 });

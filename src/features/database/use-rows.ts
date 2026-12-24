@@ -9,6 +9,7 @@ export function useRows(eventId: number, initial: InspectorRows) {
       "inspector",
       eventId,
       initial.current,
+      initial.limit,
       initial.rows.map((row) => row.id),
       initial.total,
     ],
@@ -17,7 +18,7 @@ export function useRows(eventId: number, initial: InspectorRows) {
     staleTime: Infinity,
     retry: false,
     queryFn: async ({ pageParam, signal }) => {
-      const page = await fetchRows(eventId, pageParam, signal);
+      const page = await fetchRows(eventId, pageParam, initial.limit, signal);
       if (page.total !== initial.total || page.current !== pageParam) {
         router.refresh();
         throw new Error("Registrations changed. Refreshing rows.");

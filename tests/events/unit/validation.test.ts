@@ -25,9 +25,11 @@ it("limits page parameters and clamps a page after a cancellation", () => {
   expect(pageStart(13, 2, 12)).toBe(12);
   expect(pageStart(12, 2, 12)).toBe(0);
   for (const value of ["0", "-1", "2.5", "1e5", "2147483648"]) {
-    expect(directorySchema.safeParse({ cursor: value }).success).toBe(false);
+    expect(directorySchema.safeParse({ page: value }).success).toBe(false);
     expect(rosterSchema.safeParse({ waitlist: value }).success).toBe(false);
   }
+  expect(directorySchema.parse({})).toMatchObject({ page: 1, limit: 6 });
+  expect(directorySchema.safeParse({ limit: "51" }).success).toBe(false);
   expect(directorySchema.safeParse({ limit: 10000 }).success).toBe(false);
 });
 it("normalizes local input and blocks unusable titles, dates and fractional seats", () => {

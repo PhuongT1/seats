@@ -21,7 +21,11 @@ export function Directory() {
     query.hasNextPage && !query.isFetching && !query.isError,
     query.fetchNextPage,
   );
-  const visible = query.data?.pages.flatMap((page) => page.items) ?? [];
+  // A new event between offset reads can shift the last card onto the next page.
+  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const visible = Array.from(
+    new Map(items.map((item) => [item.id, item])).values(),
+  );
   return (
     <>
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">

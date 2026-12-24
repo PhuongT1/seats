@@ -6,3 +6,4 @@ export const PAGE_SIZE = {
   inspectorRows: 6,
 } as const;
 export const FIRST_PAGES = { attendees: 1, waitlist: 1, personal: 1 } as const;
+export const PAGINATION = { first: 1, maxLimit: 50, maxPage: 1000000 } as const;

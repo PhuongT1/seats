@@ -1,3 +1,4 @@
+import { PAGE_SIZE } from "@/constants/pagination";
 import { PATHS } from "@/constants/events";
 import { SUCCESS, METHOD } from "@/constants/http";
 import { z } from "zod";
@@ -42,29 +43,36 @@ export function createEvent(input: z.input<typeof eventSchema>) {
 }
 export function readDirectory(
   filter: DirectoryFilter,
-  cursor: number | null,
+  page: number,
   signal: AbortSignal,
 ) {
   const params = new URLSearchParams(filter);
-  if (cursor) params.set("cursor", String(cursor));
+  params.set("page", String(page));
+  params.set("limit", String(PAGE_SIZE.directory));
   return request<DirectoryPage>({
     method: METHOD.GET,
     path: PATHS.events + "?" + params,
     expected: SUCCESS.EVENTS_LISTED,
     schema: z.object({
       items: summary.array(),
-      nextCursor: positive.nullable(),
+      page: z.literal(page),
+      limit: z.literal(PAGE_SIZE.directory),
+      nextPage: z.literal(page + 1).nullable(),
     }),
     signal,
   });
 }
 export function readEvent(id: number, pages: RosterPages, signal: AbortSignal) {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(pages))
-    if (value > 1) params.set(key, String(value));
+  const params = new URLSearchParams({
+    page: String(pages.attendees),
+    limit: String(PAGE_SIZE.roster),
+    waitlist: String(pages.waitlist),
+    personal: String(pages.personal),
+    personalLimit: String(PAGE_SIZE.personal),
+  });
   return request({
     method: METHOD.GET,
-    path: PATHS.event(id) + (params.size ? "?" + params : ""),
+    path: PATHS.event(id) + "?" + params,
     expected: SUCCESS.EVENT_FOUND,
     schema: eventView,
     signal,

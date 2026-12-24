@@ -73,6 +73,18 @@ it("restricts explorer reads to embedded development and validates the page", as
   const id = await setup();
   await join(id, "Morgan");
   const response = await read("event=" + id + "&page=1");
+  expect((await read("event=" + id + "&limit=51")).status).toBe(400);
+  expect((await read("event=" + id + "&page=1&page=2")).status).toBe(400);
+  await join(id, "Drew");
+  const second = await read("event=" + id + "&page=2&limit=1");
+  expect(await second.json()).toMatchObject({
+    data: {
+      current: 2,
+      limit: 1,
+      total: 2,
+      rows: [{ name: "Drew", position: 1 }],
+    },
+  });
   expect(response.status).toBe(200);
   const body = await response.json();
   expect(body).toMatchObject({

@@ -1,12 +1,12 @@
-import { PAGE_SIZE } from "@/constants/pagination";
+import { PAGINATION } from "@/constants/pagination";
 import { db } from "@/lib/db";
 import { PERIOD, SORT } from "@/constants/events";
-import type { RosterPages } from "../paging";
+import type { RosterQuery } from "../paging";
 import type { EventStore } from "./event.store";
 import { readRoster } from "./roster";
 
 export const eventStore: EventStore = {
-  async list({ period, sort, cursor }) {
+  async list({ period, sort, page, limit }) {
     const past = period === PERIOD.PAST;
     const events = await db.event.findMany({
       where: { startsAt: past ? { lte: new Date() } : { gt: new Date() } },
@@ -15,8 +15,8 @@ export const eventStore: EventStore = {
         : sort === SORT.NEWEST
           ? [{ id: "desc" }]
           : [{ startsAt: "asc" }, { id: "asc" }],
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      take: PAGE_SIZE.directory + 1,
+      skip: (page - 1) * limit,
+      take: limit + 1,
       select: {
         id: true,
         title: true,
@@ -27,7 +27,7 @@ export const eventStore: EventStore = {
       },
     });
     const items = events
-      .slice(0, PAGE_SIZE.directory)
+      .slice(0, limit)
       .map(({ startsAt, _count, ...event }) => ({
         ...event,
         startsAt: startsAt.toISOString(),
@@ -35,12 +35,14 @@ export const eventStore: EventStore = {
       }));
     return {
       items,
-      nextCursor:
-        events.length > PAGE_SIZE.directory ? items[items.length - 1].id : null,
+      page,
+      limit,
+      nextPage:
+        events.length > limit && page < PAGINATION.maxPage ? page + 1 : null,
     };
   },
   create: (data) => db.event.create({ data, select: { id: true } }),
-  async find(id, owner, pages: RosterPages) {
+  async find(id, owner, pages: RosterQuery) {
     return db.$transaction(
       async (tx) => {
         const event = await tx.event.findUnique({
