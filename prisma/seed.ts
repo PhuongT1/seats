@@ -5,7 +5,7 @@ const samples = [
   ["Clay & Coffee", 10, 6],
   ["Type in Motion", 24, 14],
   ["After Dark Astronomy", 15, 12],
-  ["Sunday Run Club", 20, 16],
+  ["Morning Run Club", 20, 16],
 ] as const;
 const names = [
   "Maya Chen",
@@ -39,13 +39,11 @@ async function seed() {
           capacity,
           cover,
           registrations: {
-            create: names
-              .slice(0, count)
-              .map((name, i) => ({
-                name,
-                email: "guest" + i + "@example.org",
-                ownerHash: "sample",
-              })),
+            create: names.slice(0, count).map((name, i) => ({
+              name,
+              email: "guest" + i + "@example.org",
+              ownerHash: "sample",
+            })),
           },
         },
       });

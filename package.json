@@ -16,6 +16,7 @@
     "format": "prettier --write src tests scripts prisma/seed.ts"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "lucide-react": "1.96.0",

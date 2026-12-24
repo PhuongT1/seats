@@ -35,7 +35,9 @@ export function checkOrigin(request: Request) {
   const origin = request.headers.get("origin");
   if (
     request.headers.get("sec-fetch-site") === "cross-site" ||
-    (origin && new URL(origin).host !== request.headers.get("host"))
+    (origin &&
+      (!URL.canParse(origin) ||
+        new URL(origin).host !== request.headers.get("host")))
   )
     throw new AppError(403, "Cross-site request rejected.");
 }
@@ -45,8 +47,23 @@ export async function body(request: Request) {
     throw new AppError(415, "Expected JSON.");
   if (Number(request.headers.get("content-length")) > 4096)
     throw new AppError(413, "Request too large.");
+  const reader = request.body?.getReader();
+  if (!reader) throw new AppError(400, "Missing body.");
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > 4096) {
+      await reader.cancel();
+      throw new AppError(413, "Request too large.");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
   try {
-    return await request.json();
+    return JSON.parse(text + decoder.decode()) as unknown;
   } catch {
     throw new AppError(400, "Invalid JSON.");
   }

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+<rect width="640" height="360" fill="#c3b6fd"/>
+<g transform="translate(315 180) rotate(-18)">
+<path fill="#4335de" d="M-400-92h800v206h-800Z"/>
+<g fill="#faff8b" font-family="Arial,sans-serif" font-weight="900" font-size="252" letter-spacing="-25"><text x="-296" y="87">AaBb</text></g>
+<path d="M-365-120H359M-370 140H359" stroke="#4335de" stroke-width="8" stroke-dasharray="5 9"/>
+</g><path fill="#fc5335" d="m512 189 13 60 47-46-23 63 67-12-60 37 61 28-69-6 22 47h-92l13-46-67 12 56-35-61-31 68 6-34-63 50 47Z"/>
+</svg>
