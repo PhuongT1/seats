@@ -2,6 +2,14 @@
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and the relevant feature before changing code. Check git status and preserve unrelated work. Keep changes inside Seats.
 
+## Choose the rules for your change
+
+- For UI, API, folder structure, forms or caching, read [Feature ownership and request flow](.ai-rules/features.md).
+- For data, migrations, tests and final review, read [Data safety and verification](.ai-rules/data-and-review.md).
+- For a change spanning layers, use both. If guidance conflicts with a requested change, identify the affected behavior and update the rule and tests together. Keep one canonical copy of each rule.
+
+## Project invariants
+
 - Trace a change from the component to its feature API, route, service and database rule. Reuse existing owners. Keep domain rules pure.
 - Follow [the API contract](docs/api.md). Add codes to constants/http.ts first. Use request and respond. Never branch on English messages or silently retry a mutation.
 - Keep migrations additive where possible. Preserve queue ordering and owner checks. Use temporary databases for verification. Never seed an external database, log credentials or commit local configuration.

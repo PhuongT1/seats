@@ -1,5 +1,7 @@
 # Developing Seats
 
+Shared review guides for contributors and AI tools cover [feature ownership and paging](.ai-rules/features.md) and [data safety and verification](.ai-rules/data-and-review.md).
+
 Start with `npm run dev` on Node 24. The first run installs the locked packages. Use the embedded database for local work. Keep real credentials in ignored files and document optional configuration in .env.example.
 
 ## Adding a feature
