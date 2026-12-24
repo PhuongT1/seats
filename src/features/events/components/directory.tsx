@@ -1,4 +1,6 @@
 "use client";
+import { useInfiniteScroll } from "../use-infinite-scroll";
+import { CardSkeletons } from "./card-skeletons";
 import { useState } from "react";
 import { CalendarDays, ArrowDownWideNarrow } from "lucide-react";
 import { PendingButton } from "@/components/pending-button";
@@ -15,6 +17,10 @@ export function Directory() {
     DEFAULT_FILTER.sort,
   );
   const query = useDirectory({ period: filter, sort });
+  const sentinel = useInfiniteScroll(
+    query.hasNextPage && !query.isFetching && !query.isError,
+    query.fetchNextPage,
+  );
   const visible = query.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <>
@@ -57,17 +63,7 @@ export function Directory() {
           </div>
         </div>
       </div>
-      {query.isPending && (
-        <div role="status" className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <span className="sr-only">Loading events…</span>
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="aspect-square rounded-3xl bg-stone-200 motion-safe:animate-pulse"
-            />
-          ))}
-        </div>
-      )}
+      {query.isPending && <CardSkeletons />}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {visible.map((event) => (
           <EventCard
@@ -92,13 +88,13 @@ export function Directory() {
           </button>
         </p>
       )}
-      {query.hasNextPage && !query.isFetchNextPageError && (
-        <div className="mt-8 flex justify-center">
+      {query.hasNextPage && !query.isError && (
+        <div ref={sentinel} className="mt-8 flex justify-center">
           <PendingButton
             pending={query.isFetchingNextPage}
             disabled={query.isFetching}
             pendingText="Loading events…"
-            onClick={() => query.fetchNextPage()}
+            onClick={() => query.fetchNextPage({ cancelRefetch: false })}
           >
             Load more
           </PendingButton>

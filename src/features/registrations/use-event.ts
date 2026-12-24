@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { FAILURE } from "@/constants/http";
 import { useEffect, useRef, useState } from "react";
 import { useRegistrationMutations } from "./use-registration-mutations";
@@ -52,6 +53,7 @@ export function useEvent(
     try {
       if ("input" in action) {
         const { position } = await join.mutateAsync(action.input);
+        toast.success(position ? "Joined the waitlist" : "Seat reserved");
         setWaiting(Boolean(position));
         setMessage(
           position
@@ -60,6 +62,7 @@ export function useEvent(
         );
       } else {
         const { promoted } = await cancel.mutateAsync(action.guest.id);
+        toast.success("Cancellation successful");
         setWaiting(false);
         setMessage(
           promoted

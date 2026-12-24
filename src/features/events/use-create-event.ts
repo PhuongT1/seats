@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createEvent } from "@/services/events";
@@ -12,6 +13,7 @@ export function useCreateEvent(close: () => void) {
     mutationFn: createEvent,
     onSuccess: ({ id }) => {
       void client.invalidateQueries({ queryKey: eventKeys.directoryRoot });
+      toast.success("Event created");
       router.push(PATHS.event(id));
       close();
     },

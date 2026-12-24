@@ -43,13 +43,11 @@ function sample(
     capacity,
     cover,
     registrations: {
-      create: names
-        .slice(0, count)
-        .map((name, i) => ({
-          name,
-          email: "guest" + i + "@example.org",
-          ownerHash: "sample",
-        })),
+      create: names.slice(0, count).map((name, i) => ({
+        name,
+        email: "guest" + i + "@example.org",
+        ownerHash: "sample",
+      })),
     },
   };
 }
@@ -76,16 +74,24 @@ async function seed() {
         where: { ownerHash: "sample", event: { title: samples[0][0] } },
         select: { id: true },
       });
+      if (!seeded) return;
+    }
+    // Give fresh and existing demo databases a second page without resetting bookings.
+    const extras = [
+      sample(archiveTitle, 8, 6, 0, -2, 10),
+      sample("Coffee Tasting", 10, 3, 2, 16, 3),
+      sample("Listening Room", 12, 5, 1, 18, 12),
+      sample("Weekend Trail Walk", 15, 7, 0, 20, 1),
+    ];
+    for (const data of extras) {
       if (
-        !seeded ||
-        (await tx.event.findFirst({
-          where: { title: archiveTitle },
+        !(await tx.event.findFirst({
+          where: { title: data.title },
           select: { id: true },
         }))
       )
-        return;
+        await tx.event.create({ data });
     }
-    await tx.event.create({ data: sample(archiveTitle, 8, 6, 0, -2, 10) });
   });
 }
 seed().finally(() => db.$disconnect());

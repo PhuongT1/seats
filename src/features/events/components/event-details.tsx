@@ -1,4 +1,5 @@
 "use client";
+import EventLoading from "./event-loading";
 import Link from "next/link";
 import { ArrowLeft, Check, Link2 } from "lucide-react";
 import { useState } from "react";
@@ -18,7 +19,7 @@ export function EventDetails({ id, now }: { id: number; now: number }) {
           <button onClick={() => roster.query.refetch()}>Try again</button>
         </p>
       );
-    return <p role="status">Loading event…</p>;
+    return <EventLoading />;
   }
   return <Details roster={roster} data={roster.query.data} now={now} />;
 }

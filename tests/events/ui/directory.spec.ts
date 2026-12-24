@@ -60,6 +60,9 @@ test("opaque create dialog, invalid date, pending and successful create", async 
   await expect(
     page.getByRole("heading", { name: "Coffee Meetup" }),
   ).toBeVisible();
+  await expect(page.getByText("Event created", { exact: true })).toBeVisible();
+  await page.locator("[data-sonner-toast] [data-close-button]").first().click();
+  await expect(page.getByText("Event created", { exact: true })).toHaveCount(0);
   await capture(page, "details");
 });
 
@@ -92,9 +95,9 @@ test("newest first, bounded loading and chronological sorting", async ({
   await page.goto("/");
   await expect(page.locator("main h2").first()).toHaveText("Open studio");
   await expect(page.locator("main h2")).toHaveCount(6);
-  const load = page.getByRole("button", { name: "Load more" });
+  await expect(page.getByRole("button", { name: "Load more" })).toBeVisible();
   const release = await hold(page, "**/api/events?*cursor=*");
-  await load.click();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   try {
     await pending(page, "Loading events…");
   } finally {
@@ -154,4 +157,51 @@ test("server hydration avoids duplicate API reads and an empty archive is recove
   await expect(page.getByText("No past events")).toBeVisible();
   await page.getByRole("button", { name: "Upcoming" }).click();
   await expect(page.getByLabel("Sort events")).toHaveValue("Newest");
+});
+test("keyboard load more recovers after a rejected request", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "IntersectionObserver", { value: undefined });
+  });
+  await page.goto("/");
+  const more = page.getByRole("button", { name: "Load more" });
+  await page.route("**/api/events?*cursor=*", (r) => r.abort(), { times: 1 });
+  await more.focus();
+  await more.press("Enter");
+  await expect(page.locator("main h2")).toHaveCount(6);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator("main h2").nth(6)).toBeVisible();
+});
+test("logo, cover choices, close and query devtools", async ({ page }) => {
+  await page.goto("/events/3");
+  await page.getByRole("link", { name: "Seats", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: /Explore events/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Create event" }).click();
+  const modal = page.getByRole("dialog");
+  for (const name of [
+    "Vinyl",
+    "Pottery",
+    "Typography",
+    "Astronomy",
+    "Running",
+    "Sunrise",
+  ]) {
+    const choice = modal.getByRole("button", { name });
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+  }
+  await modal.getByRole("button", { name: "Close" }).click();
+  await page
+    .getByRole("button", { name: /Open Tanstack query devtools/i })
+    .click();
+  await expect(
+    page.getByText("Queries", { exact: true }).first(),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: /Close tanstack query devtools/i })
+    .first()
+    .click();
 });
