@@ -1,13 +1,14 @@
 import { db } from "../../lib/db";
 import { waitlistPosition } from "../registrations/domain/queue";
 
-import { pageWindow } from "./query";
+import { pageWindow, INSPECTOR_PAGE_SIZE } from "./query";
 
 // The inspector only reads application tables. Never expose connection details,
 // emails, session digests or a user-supplied SQL statement.
 export async function inspectDatabase(
   eventId: number | undefined,
   page: number,
+  eventPage = 1,
 ) {
   return db.$transaction(
     async (tx) => {
@@ -21,8 +22,20 @@ export async function inspectDatabase(
  ELSE data_type::text END AS type
  FROM information_schema.columns WHERE table_schema='public'
  AND table_name IN ('Event','Registration') ORDER BY table_name,ordinal_position`;
+      const eventCount = await tx.event.count();
+      const rank = eventId
+        ? await tx.event.count({ where: { id: { lt: eventId } } })
+        : undefined;
+      const window = pageWindow(
+        eventCount,
+        rank === undefined
+          ? eventPage
+          : Math.floor(rank / INSPECTOR_PAGE_SIZE) + 1,
+      );
       const events = await tx.event.findMany({
         orderBy: { id: "asc" },
+        skip: window.skip,
+        take: window.take,
         select: {
           id: true,
           title: true,
@@ -48,6 +61,8 @@ export async function inspectDatabase(
           })
         : [];
       return {
+        eventPages: window.pages,
+        eventPage: window.current,
         tables,
         events,
         selected,

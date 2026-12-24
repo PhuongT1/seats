@@ -1,18 +1,44 @@
-import { db } from "../../../lib/db";
-import { AppError } from "../../../lib/app-error";
+import { db } from "@/lib/db";
+import { AppError } from "@/lib/app-error";
 import { eventSchema } from "../event.schema";
-import { waitlistPosition } from "../../registrations/domain/queue";
-import type { EventView, EventSummary } from "../event.types";
-export async function listEvents(): Promise<EventSummary[]> {
+import type { EventView, DirectoryPage } from "../event.types";
+import { DIRECTORY_SIZE } from "../event.constants";
+import { directorySchema, rosterSchema } from "../paging";
+import { readRoster } from "./roster";
+
+export async function listEvents(params: unknown = {}): Promise<DirectoryPage> {
+  const { period, sort, cursor } = directorySchema.parse(params);
+  const past = period === "Past";
   const events = await db.event.findMany({
-    orderBy: [{ startsAt: "asc" }, { id: "asc" }],
-    include: { _count: { select: { registrations: true } } },
+    where: { startsAt: past ? { lte: new Date() } : { gt: new Date() } },
+    orderBy: past
+      ? [{ startsAt: "desc" }, { id: "desc" }]
+      : sort === "Newest"
+        ? [{ id: "desc" }]
+        : [{ startsAt: "asc" }, { id: "asc" }],
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    take: DIRECTORY_SIZE + 1,
+    select: {
+      id: true,
+      title: true,
+      startsAt: true,
+      capacity: true,
+      cover: true,
+      _count: { select: { registrations: true } },
+    },
   });
-  return events.map(({ startsAt, _count, ...event }) => ({
-    ...event,
-    startsAt: startsAt.toISOString(),
-    total: _count.registrations,
-  }));
+  const items = events
+    .slice(0, DIRECTORY_SIZE)
+    .map(({ startsAt, _count, ...event }) => ({
+      ...event,
+      startsAt: startsAt.toISOString(),
+      total: _count.registrations,
+    }));
+  return {
+    items,
+    nextCursor:
+      events.length > DIRECTORY_SIZE ? items[items.length - 1].id : null,
+  };
 }
 
 export async function createEvent(input: unknown) {
@@ -23,26 +49,27 @@ export async function createEvent(input: unknown) {
 export async function getEvent(
   id: number,
   owner: string | null,
+  params: unknown = {},
 ): Promise<EventView> {
-  const event = await db.event.findUnique({
-    where: { id },
-    include: {
-      registrations: {
-        orderBy: { id: "asc" },
-        select: { id: true, name: true, ownerHash: true },
-      },
+  const pages = rosterSchema.parse(params);
+  return db.$transaction(
+    async (tx) => {
+      const event = await tx.event.findUnique({
+        where: { id },
+        include: { _count: { select: { registrations: true } } },
+      });
+      if (!event) throw new AppError("EVENT_NOT_FOUND");
+      const { startsAt, _count, ...fields } = event;
+      const roster = await readRoster(
+        tx,
+        id,
+        event.capacity,
+        _count.registrations,
+        owner,
+        pages,
+      );
+      return { ...fields, startsAt: startsAt.toISOString(), ...roster };
     },
-  });
-  if (!event) throw new AppError("EVENT_NOT_FOUND");
-  const { registrations, startsAt, ...fields } = event;
-  return {
-    ...fields,
-    startsAt: startsAt.toISOString(),
-    guests: registrations.map(({ id, name, ownerHash }, index) => ({
-      id,
-      name,
-      mine: ownerHash === owner,
-      position: waitlistPosition(index, event.capacity),
-    })),
-  };
+    { isolationLevel: "RepeatableRead" },
+  );
 }

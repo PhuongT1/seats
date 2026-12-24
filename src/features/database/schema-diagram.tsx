@@ -7,8 +7,15 @@ export function SchemaDiagram({ tables }: Pick<Snapshot, "tables">) {
         <div key={name} className="contents">
           {i === 1 && (
             <div className="grid justify-items-center gap-1 text-sm">
-              <b className="tracking-widest text-orange-700">1 ────── 0..*</b>
-              <code className="text-xs">id ← eventId</code>
+              <div className="flex flex-col items-center gap-1 font-bold text-orange-700 lg:flex-row">
+                <span>1</span>
+                <span
+                  aria-hidden
+                  className="h-6 w-px bg-orange-400 lg:h-px lg:w-20"
+                />
+                <span>0..*</span>
+              </div>
+              <code className="text-xs">Event.id ← Registration.eventId</code>
             </div>
           )}
           <section className="panel overflow-hidden">
@@ -43,7 +50,7 @@ export function SchemaDiagram({ tables }: Pick<Snapshot, "tables">) {
             </dl>
             <p className="border-t px-5 py-3 text-xs font-medium">
               {i
-                ? "Unique (eventId, email) · Index (eventId, id)"
+                ? "Unique (eventId, email) · Index (eventId, id) · ON DELETE CASCADE"
                 : "Index (startsAt, id) · Capacity 1–10,000"}
             </p>
           </section>

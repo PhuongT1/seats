@@ -42,6 +42,7 @@ test("directory, empty state and local database selection", async ({
   page,
 }) => {
   await page.goto("/");
+  await page.getByLabel("Sort events").selectOption("Soonest");
   await expect(page.getByText("Sunrise Hiking Club")).toBeVisible();
   await capture(page, "directory");
   await page.getByRole("button", { name: "Past" }).click();
@@ -200,9 +201,7 @@ test("a failed refresh after a committed signup reports stale data without retry
       writes++;
   });
   await fill(page, "Taylor");
-  await page.route("**/api/events/" + id, (route) => route.abort(), {
-    times: 1,
-  });
+  await page.route("**/api/events/" + id, (route) => route.abort());
   await page.getByRole("button", { name: "Reserve my seat" }).click();
   await expect(page.getByText("Your seat is confirmed!")).toBeVisible();
   await expect(page.locator("aside").getByRole("alert")).toContainText(
@@ -212,9 +211,8 @@ test("a failed refresh after a committed signup reports stale data without retry
     page.getByRole("button", { name: "Reserve my seat" }),
   ).toHaveCount(0);
   await capture(page, "offline");
-  await page.evaluate(() =>
-    document.dispatchEvent(new Event("visibilitychange")),
-  );
+  await page.unroute("**/api/events/" + id);
+  await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
   await expect(page.locator("aside").getByRole("alert")).toHaveCount(0);
   expect(writes).toBe(1);
@@ -257,4 +255,53 @@ test("missing event has a way back, dialogs support Escape, and links can be cop
   ).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await capture(page, "closed");
+});
+
+test("newest first, bounded loading, roster pages and inline form errors", async ({
+  page,
+}) => {
+  const id = await oneSeat(page);
+  await page.goto("/");
+  await expect(page.locator("main h2").first()).toHaveText("Open studio");
+  await expect(page.locator("main h2")).toHaveCount(6);
+  const load = page.getByRole("button", { name: "Load more" });
+  const release = await hold(page, "**/api/events?*cursor=*");
+  await load.click();
+  try {
+    await pending(page, "Loading events…");
+  } finally {
+    release();
+  }
+  await expect(page.locator("main h2").nth(6)).toBeVisible();
+  await page.getByLabel("Sort events").selectOption("Soonest");
+  await expect(page.locator("main h2").first()).toHaveText(
+    "Sunrise Hiking Club",
+  );
+  await page.getByRole("link", { name: /Type in Motion/ }).click();
+  await page.getByRole("button", { name: "Next attendees" }).click();
+  await expect(page.locator("ol li")).toHaveCount(2);
+  await capture(page, "roster-page");
+  await page.goto("/events/" + id);
+  await page.getByLabel("Full name").fill("   ");
+  await page.getByLabel("Email address").fill("bad@");
+  await page.getByRole("button", { name: "Reserve my seat" }).click();
+  await expect(page.getByText("Enter your name")).toBeVisible();
+  await expect(page.getByText("Enter a valid email address.")).toBeVisible();
+  await expect(page.getByLabel("Full name")).toBeFocused();
+  await capture(page, "form-errors");
+});
+
+test("small phones keep navigation and the inspector inside the viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  for (const [name, path] of [
+    ["directory", "/"],
+    ["inspector", "/database"],
+    ["details", "/events/3"],
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await capture(page, "small-" + name);
+  }
 });

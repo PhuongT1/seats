@@ -30,7 +30,13 @@ describe("PostgreSQL queue", () => {
     expect(positions.sort((a, b) => a - b)).toEqual(
       Array.from({ length: 20 }, (_, i) => i),
     );
-    expect((await getEvent(id, null)).guests).toHaveLength(20);
+    const first = await getEvent(id, null);
+    expect(first.total).toBe(20);
+    expect(first.guests).toHaveLength(13);
+    const second = await getEvent(id, null, { waitlist: "2" });
+    expect(second.guests.slice(1).map((g) => g.position)).toEqual([
+      13, 14, 15, 16, 17, 18, 19,
+    ]);
   });
   it("closes gaps, promotes FIFO and places rejoining attendees last", async () => {
     const id = await setup();
@@ -137,4 +143,35 @@ it("shows the correct event and private-field-free queue across inspector pages"
     "name",
     "position",
   ]);
+});
+
+it("keeps personal registrations accessible beyond the public page and recalculates after deletion", async () => {
+  const id = await setup();
+  const owner = "a".repeat(64);
+  const first = await join(id, "First");
+  for (let i = 0; i < 12; i++) await join(id, "Guest" + i);
+  for (let i = 0; i < 5; i++) await register(id, owner, guest("Me" + i));
+  const view = await getEvent(id, owner);
+  expect(view.personalTotal).toBe(5);
+  expect(view.guests.some((row) => row.mine)).toBe(false);
+  expect(view.personal.map((row) => row.position)).toEqual([13, 14, 15, 16]);
+  await cancel(id, first.registrationId, "First".padEnd(64, "0"));
+  const next = await getEvent(id, owner, { personal: "2", waitlist: "2" });
+  expect(next.personal[0].position).toBe(16);
+  expect(next.guests.at(-1)).toEqual(next.personal[0]);
+  expect(JSON.stringify(next)).not.toContain(owner);
+});
+
+it("bounds the explorer event picker and resolves a direct event link", async () => {
+  await db.event.createMany({
+    data: Array.from({ length: 21 }, () => ({ ...event, cover: 0 })),
+  });
+  const id = await setup();
+  const view = await inspectDatabase(id, 1);
+  expect(view.selected?.id).toBe(id);
+  expect(view.eventPage).toBeGreaterThan(1);
+  expect(view.events.length).toBeLessThanOrEqual(20);
+  const first = await inspectDatabase(undefined, 1, 1);
+  expect(first.events).toHaveLength(20);
+  expect(first.events.some((row) => row.id === id)).toBe(false);
 });

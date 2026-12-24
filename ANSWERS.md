@@ -6,7 +6,7 @@ The Seats brief said an attendee could cancel a spot, but it left one question o
 
 ## 2. Tell us about a time AI-generated code was wrong or risky. How did you catch it and what did you do?
 
-While working on Seats, I questioned whether the first implementation was the right fit and compared it with both the brief and the job description. The SQLite prototype handled the queue, but its write lock covered the whole database, so unrelated events would compete for the same writer. I asked for the design to be revisited and chose PostgreSQL with a lock on the event being changed. The resulting integration test submits 20 registrations for one seat and checks that exactly one person is confirmed and everyone else has a distinct queue position.
+In Seats, I opened the AI-generated event form in Chrome and could see the event cards through the dialog, inputs and submit button. The earlier tests could still click the controls, so they missed a problem that made the form hard to read. I shared a screenshot and asked Codex to check every submission state, including slow responses. We made the Tailwind configuration explicit and added browser assertions for the rendered colors and disabled buttons. I now ask for the rendered screen alongside the test result when reviewing AI-generated UI.
 
 ## 3. What is the fastest you have shipped something real? What did you skip or defer?
 

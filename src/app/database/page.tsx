@@ -8,7 +8,7 @@ import { inspectDatabase } from "@/features/database/inspector";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Database", robots: { index: false } };
-type Query = { event?: string; page?: string };
+type Query = { event?: string; page?: string; eventPage?: string };
 export default async function DatabasePage({
   searchParams,
 }: {
@@ -23,6 +23,7 @@ export default async function DatabasePage({
   const { tables, ...related } = await inspectDatabase(
     positive(query.event),
     positive(query.page) ?? 1,
+    positive(query.eventPage) ?? 1,
   );
   return (
     <div className="space-y-7">

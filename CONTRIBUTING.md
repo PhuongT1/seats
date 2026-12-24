@@ -36,3 +36,10 @@ For a new registration conflict, add one stable code and status to failures, thr
 Run `npm run check` before a PR. Use `npm run test:unit` for pure logic or `npm run test:integration` for isolated PostgreSQL tests. The route tests replace Next's cookie store. The [smoke script](scripts/smoke.mjs) exercises real HTTP cookies only on a disposable server.
 
 For interactive changes stop the local Next dev process in that checkout, install Chromium once with `npx playwright install chromium` and run `npm run test:ui`. Alternatively use `SEATS_BROWSER=chrome npm run test:ui` with installed Chrome. Playwright starts a separate temporary database. Inspect test-results on both viewports. Check text contrast, focus, scrolling, wrap, disabled controls and recovery during a delayed response. Capture screenshots using synthetic data. Keep traces local unless needed for debugging.
+
+## Client data and forms
+
+- Keep Axios and response decoding inside the HTTP boundary. Feature hooks own React Query keys. Include every filter, sort and page in the key. Forward AbortSignal to reads. Seed the matching first query from the server render.
+- Use useInfiniteQuery for append-only navigation and useQuery for a replaceable page. Keep totals separate from page lengths. After writes, invalidate affected lists and refresh the active detail. Test an interrupted refresh separately from a failed write.
+- Use React Hook Form, zodResolver and FormField for text input. Validate on submission and revalidate edits. Keep field errors linked to the input and focus the first invalid field. Preserve submitted values until a successful response.
+- Integration files share a disposable cluster and run sequentially. Race tests still issue concurrent requests within one case. Verify narrow layouts at 320 and 375 pixels, and desktop at 1440 pixels.

@@ -50,12 +50,14 @@ it("creates, lists, registers, scopes cancellation and promotes across sessions"
   });
   const id = String(created.data.id);
   const route = { params: Promise.resolve({ id }) };
-  const listing = await list();
+  const listing = await list(new Request("http://localhost/api/events"));
   expect(await listing.json()).toMatchObject({
     code: "EVENTS_LISTED",
-    data: expect.arrayContaining([
-      expect.objectContaining({ ...input, total: 0 }),
-    ]),
+    data: {
+      items: expect.arrayContaining([
+        expect.objectContaining({ ...input, total: 0 }),
+      ]),
+    },
   });
   const signup = (name: string) =>
     join(post({ name, email: name + "@example.org" }), route);
@@ -96,4 +98,38 @@ it("creates, lists, registers, scopes cancellation and promotes across sessions"
   expect(payload.data.guests).toEqual([
     { name: "June", id: waiting.data.registrationId, position: 0, mine: false },
   ]);
+});
+
+it("paginates by creation ID, keeps equal start times stable, and rejects ambiguous queries", async () => {
+  const get = (q: string) =>
+    list(new Request("http://localhost/api/events?" + q));
+  const ids: number[] = [];
+  for (let i = 0; i < 8; i++)
+    ids.push(
+      (
+        await (
+          await create(
+            post({
+              ...input,
+              title: "Page " + i,
+              startsAt: "2099-12-12T10:00:00.000Z",
+            }),
+          )
+        ).json()
+      ).data.id,
+    );
+  const { data } = await (await get("")).json();
+  expect(data.items.map((e: { id: number }) => e.id)).toEqual(
+    ids.slice(2).reverse(),
+  );
+  const next = await (await get("cursor=" + data.nextCursor)).json();
+  expect(next.data.items.slice(0, 2).map((e: { id: number }) => e.id)).toEqual(
+    ids.slice(0, 2).reverse(),
+  );
+  const sorted = await (await get("sort=Soonest&cursor=" + ids[1])).json();
+  expect(sorted.data.items.map((e: { id: number }) => e.id)).toEqual(
+    ids.slice(2),
+  );
+  for (const q of ["cursor=-1", "period=Private", "sort=Soonest&sort=Newest"])
+    expect((await get(q)).status).toBe(400);
 });

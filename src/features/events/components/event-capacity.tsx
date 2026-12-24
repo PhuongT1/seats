@@ -14,7 +14,7 @@ export function EventCapacity({
   const filled = Math.min(capacity, total);
   return (
     <div className={compact ? "mt-6" : "mb-7"}>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="muted flex items-center gap-2">
           <Users size={16} />
           {filled} / {capacity} going

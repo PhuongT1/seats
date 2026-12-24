@@ -5,5 +5,7 @@ export default defineConfig({
   test: {
     include: ["tests/{unit,integration}/**/*.test.ts"],
     restoreMocks: true,
+    // Integration files share one temporary database. Contention tests run concurrent writes explicitly.
+    fileParallelism: false,
   },
 });

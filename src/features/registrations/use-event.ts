@@ -1,76 +1,52 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { EventView, Guest } from "../events/event.types";
 import { errorText, RequestError } from "@/lib/http/client";
-import { readEvent } from "../events/event.api";
-import { REFRESH_MS } from "../events/event.constants";
 import { joinEvent, cancelRegistration } from "./registration.api";
+import { useRoster } from "./use-roster";
+import type { SignupInput } from "./registration.schema";
+
 export function useEvent(initial: EventView, now: number) {
-  const [event, setEvent] = useState(initial);
+  const client = useQueryClient();
   const [pending, setPending] = useState<"join" | "cancel" | null>(null);
-  const busy = pending !== null;
+  const [closed, setClosed] = useState(Date.parse(initial.startsAt) <= now);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [offline, setOffline] = useState(false);
-  const [staleAfterWrite, setStaleAfterWrite] = useState(false);
   const [waiting, setWaiting] = useState(false);
-  const [closed, setClosed] = useState(Date.parse(initial.startsAt) <= now);
-
+  const [stale, setStale] = useState(false);
+  const { event, query, go } = useRoster(initial, pending !== null);
+  const busy = pending !== null || query.isPlaceholderData;
+  const previous = useRef(initial.personal);
   useEffect(() => {
-    if (busy || closed) return;
-    const controller = new AbortController();
-    let pending = false;
-    async function refresh() {
-      if (document.hidden || pending) return;
-      pending = true;
-      try {
-        const next = await readEvent(event.id, controller.signal);
-        if (controller.signal.aborted) return;
-        setClosed(Date.parse(next.startsAt) <= Date.now());
-        setOffline(false);
-        setStaleAfterWrite(false);
-        if (JSON.stringify(event.guests) !== JSON.stringify(next.guests)) {
-          const previous = new Set(
-            event.guests.filter((g) => g.mine && g.position).map((g) => g.id),
-          );
-          const promoted = next.guests.find(
-            (g) => !g.position && previous.has(g.id),
-          );
-          setMessage(
-            promoted ? promoted.name + " now has a confirmed seat." : "",
-          );
-          if (promoted) setWaiting(false);
-          setEvent(next);
-        }
-      } catch {
-        if (!controller.signal.aborted) setOffline(true);
-      } finally {
-        pending = false;
-      }
+    if (Date.parse(event.startsAt) <= Date.now()) setClosed(true);
+    if (query.isSuccess && !query.isPlaceholderData) setStale(false);
+    const promoted = event.personal.find(
+      (g) =>
+        !g.position &&
+        previous.current.some((old) => old.id === g.id && old.position),
+    );
+    previous.current = event.personal;
+    if (promoted && !pending) {
+      setMessage(promoted.name + " now has a confirmed seat.");
+      setWaiting(false);
     }
-    const timer = setInterval(refresh, REFRESH_MS.roster);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      controller.abort();
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [event, busy, closed]);
-
-  async function mutate(action: { form: HTMLFormElement } | { guest: Guest }) {
-    if (busy) return false;
-    setPending("form" in action ? "join" : "cancel");
+  }, [
+    event,
+    query.dataUpdatedAt,
+    query.isSuccess,
+    query.isPlaceholderData,
+    pending,
+  ]);
+  async function mutate(action: { input: SignupInput } | { guest: Guest }) {
+    if (busy || closed) return false;
+    setPending("input" in action ? "join" : "cancel");
     setMessage("");
     setError("");
-
     try {
-      if ("form" in action) {
-        const data = new FormData(action.form);
-        const { position } = await joinEvent(event.id, {
-          name: String(data.get("name")),
-          email: String(data.get("email")),
-        });
-        action.form.reset();
+      await client.cancelQueries({ queryKey: ["roster", event.id] });
+      if ("input" in action) {
+        const { position } = await joinEvent(event.id, action.input);
         setWaiting(Boolean(position));
         setMessage(
           position
@@ -89,15 +65,16 @@ export function useEvent(initial: EventView, now: number) {
             : "Registration canceled.",
         );
       }
-      // A failed refresh must not be reported as a failed registration.
-      try {
-        setEvent(await readEvent(event.id));
-        setOffline(false);
-        setStaleAfterWrite(false);
-      } catch {
-        setStaleAfterWrite(true);
-        setOffline(true);
-      }
+      void client.invalidateQueries({ queryKey: ["directory"] });
+      client.removeQueries({
+        queryKey: ["roster", event.id],
+        type: "inactive",
+        predicate: (q) => q.getObserversCount() === 0,
+      });
+      const refresh = await query.refetch();
+      // The cancellation receipt already describes any promotion from this write.
+      if (refresh.isSuccess) previous.current = refresh.data.personal;
+      setStale(refresh.isError);
       return true;
     } catch (err) {
       if (err instanceof RequestError && err.code === "REGISTRATION_CLOSED")
@@ -115,11 +92,14 @@ export function useEvent(initial: EventView, now: number) {
     busy,
     closed,
     error,
-    offline,
-    staleAfterWrite,
+    offline: query.isError,
+    staleAfterWrite: stale,
     message,
     mutate,
     waiting,
     setWaiting,
+    go,
+
+    retry: query.refetch,
   };
 }

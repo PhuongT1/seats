@@ -16,7 +16,7 @@ export function EventDetails({
 }) {
   const state = useEvent(initial, now);
   const { event, waiting, setWaiting } = state;
-  const left = Math.max(0, event.capacity - event.guests.length);
+  const left = Math.max(0, event.capacity - event.total);
   const [copied, setCopied] = useState("");
   async function copy() {
     try {
@@ -29,7 +29,7 @@ export function EventDetails({
   }
   return (
     <>
-      <div className="mb-6 flex items-center justify-between text-sm font-semibold">
+      <div className="mb-6 flex flex-wrap gap-2 items-center justify-between text-sm font-semibold">
         <Link href="/" className="flex items-center gap-2">
           <ArrowLeft size={17} />
           All events
@@ -50,7 +50,9 @@ export function EventDetails({
         <Signup state={state} left={left} />
         {!state.staleAfterWrite && (
           <GuestLists
-            guests={event.guests}
+            event={event}
+            go={state.go}
+            busy={state.busy}
             waiting={waiting}
             setWaiting={setWaiting}
           />

@@ -6,9 +6,9 @@ The [contract](../src/lib/http/contract.ts) owns statuses, stable codes and defa
 
 | Method under /api | HTTP | Code | data |
 | --- | --- | --- | --- |
-| GET /events | 200 | EVENTS_LISTED | Event summaries |
+| GET /events | 200 | EVENTS_LISTED | items and nextCursor |
 | POST /events | 201 | EVENT_CREATED | id |
-| GET /events/:id | 200 | EVENT_FOUND | Event and guests |
+| GET /events/:id | 200 | EVENT_FOUND | Event, total, guests, personal, personalTotal and pages |
 | POST /events/:id/registrations | 201 | REGISTRATION_CREATED | registrationId and position |
 | DELETE /events/:id/registrations/:registrationId | 200 | REGISTRATION_CANCELED | promoted, either null or an object with id and name |
 
@@ -34,3 +34,11 @@ A 409 response for a duplicate keeps the input editable.
 | 500 | INTERNAL_ERROR | Refresh and verify the prior result before retrying. |
 
 Use RequestError.code for branching. NETWORK_ERROR, TIMEOUT and INVALID_RESPONSE are client outcomes. Canceled reads propagate cancellation. Never automatically replay writes after a lost response. A failed read following a successful mutation must preserve its confirmation. The browser stores a session cookie on signup. Cancellation checks both the event and the session. Responses use private, no-store caching.
+
+## Paging contract
+
+The previous directory array moved to **data.items**. The detail response now contains a window of guests. Use **data.total** for attendance and capacity calculations. Clients relying on an unbounded array must migrate.
+
+- GET /api/events?period=Upcoming&sort=Newest returns up to six summaries. Pass nextCursor as cursor with the same filters until it is null. Soonest breaks ties by ascending ID. Past always sorts by descending start time and ID.
+- GET /api/events/3?attendees=2&waitlist=1&personal=1 returns up to 12 people for each public tab plus up to four personal entries. Page numbers start at one and clamp to the last available page. Read the effective numbers from pages. Personal entries can also appear in guests. Never add the two counts.
+- Unknown or repeated query keys and non-positive page or cursor values return INVALID_INPUT. A cursor is the ID of the last visible event. The first page has no cursor.

@@ -4,6 +4,8 @@ A small event signup app with a first-in, first-out waitlist. Organizers set a c
 
 [Written answers and selected work](ANSWERS.md) · [Database diagram](#database-diagram) · [Design decisions](#design-decisions) · [AI usage](#ai-usage)
 
+[Requirement checklist](docs/assessment.md)
+
 ![Six sample events with dates, capacity and availability](docs/preview.png)
 
 ## Run
@@ -28,7 +30,7 @@ docker compose up --build
 
 Use the same URL. The app waits for database readiness before migration and seeding. The database has no published port. Its named volume survives `docker compose down`. The default credential is only for this local demo. Docker was unavailable on the development machine, so Compose verification is configured in CI and pending a run.
 
-[Create dialog on desktop](docs/create-event.png) · [Pending cancellation on mobile](docs/cancel-loading.png)
+[Create dialog on desktop](docs/create-event.png) · [Pending cancellation on mobile](docs/cancel-loading.png) · [Validation](docs/form-errors.png) · [Roster paging](docs/roster-page.png)
 
 ## Try it in a minute
 
@@ -64,7 +66,7 @@ Each registration points to exactly one event through `Registration.eventId → 
 
 **Walkthrough.** On a fresh installation, select Vinyl Listening Night. Its capacity is 8 and there are 10 active rows. In ascending registration ID order, rows 1–8 are confirmed, row 9 is waiting at #1 and row 10 at #2. Position is calculated from row order, never by subtracting IDs. A cancellation removes a row. Use a new one-seat event to see this happen with registrations you own.
 
-The explorer runs only in embedded development mode. It reads a consistent snapshot and shows 20 registrations per page. Column names are visible, but email and session digest values are never fetched for display. [Prisma schema](prisma/schema.prisma) · [SQL constraints and indexes](prisma/migrations/20261224000000_init/migration.sql).
+The explorer runs only in embedded development mode. It reads a consistent snapshot and pages both the event picker and registration rows in groups of 20. Column names are visible, but email and session digest values are never fetched for display. [Prisma schema](prisma/schema.prisma) · [SQL constraints and indexes](prisma/migrations/20261224000000_init/migration.sql).
 
 ### Optional external database
 
@@ -76,7 +78,7 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 
 **One ordered queue per event.** After locking the event row with PostgreSQL FOR UPDATE, a transaction inserts or deletes a registration and determines only the affected position or promotion. The first N remaining IDs are confirmed. Position zero means confirmed and positive positions start at one. Deleting a confirmed entry moves the first waiting attendee across the boundary. Deleting a waiting entry only closes a gap. There is no stored position or promotion job to get out of sync.
 
-**Ordering and contention.** FIFO follows the order accepted under the event lock, not browser timestamps. The (eventId, id) index supports ordered reads. A unique (eventId, email) constraint rejects duplicates even under contention. Writers for different events can proceed independently. The client reloads the roster after the write commits. For larger events I would measure lock waits and query plans and paginate public rosters.
+**Ordering and contention.** FIFO follows the order accepted under the event lock, not browser timestamps. The (eventId, id) index supports ordered reads. A unique (eventId, email) constraint rejects duplicates even under contention. Writers for different events can proceed independently. The client reloads the roster after the write commits. For larger events I would measure lock waits, deep offsets and the cost of ranking personal registrations before choosing further indexes.
 
 **One Next.js application.** Server-rendered pages and REST handlers share the same TypeScript services. Client components handle forms, local dates and targeted refreshes. The UI uses Tailwind CSS and locally customized shadcn/ui components for buttons, inputs, dialogs, tabs and capacity indicators. Radix primitives provide keyboard navigation and focus management. The visible directory refreshes counts every 15 seconds. An open event page refreshes its roster every 10 seconds while visible. This keeps the demo easy to run and avoids maintaining a separate API deployment.
 
@@ -94,6 +96,14 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 - Times are entered and shown in the viewer's local timezone and stored as PostgreSQL timestamps with time zone. Registration and cancellation close when the event starts. Capacity is a whole number from 1 to 10,000.
 - No organizer accounts, editing, notifications or cross-device recovery. Before public deployment I would prioritize verified email links, organizer permissions, abuse controls, HTTPS, managed secrets and retention limits. This submission is intended for local use.
 
+### Lists and validation
+
+**Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Soonest orders by start time and then ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The directory returns at most six cards. Its initial page is server-rendered and React Query caches pages separately by filter and sort.
+
+**Rosters.** Public tabs show 12 people per page. This browser’s registrations have a separate four-row page so cancellation remains available outside the visible roster. PostgreSQL reads totals and pages from a single repeatable-read snapshot. Queue positions use the global rank before filtering by browser. The count includes all pages. A later cancellation can move people between pages.
+
+**Forms.** React Hook Form validates on submit and rechecks edits. The client converts a local start time to UTC and shares Zod rules with the server. The service validates every write independently. A failed post-write refresh preserves the receipt and hides stale counts until a successful read.
+
 ## HTTP interface
 
 [Contributor guide and test matrix](CONTRIBUTING.md) · [Response codes and migration notes](docs/api.md) · [AI instructions](AGENTS.md)
@@ -102,9 +112,9 @@ The five endpoints now return `{ success: true, code, data }` or `{ success: fal
 
 | Method and path | Result |
 | --- | --- |
-| GET /api/events | Events ordered by start time with registration totals |
+| GET /api/events | Six summaries at most, with items and nextCursor |
 | POST /api/events | Create from title, startsAt (UTC ISO string), capacity and optional cover (0–5) |
-| GET /api/events/:id | Event and ordered guests with mine and position |
+| GET /api/events/:id | Event, totals, public and personal roster pages |
 | POST /api/events/:id/registrations | Register a name and email, returning registrationId and position |
 | DELETE /api/events/:id/registrations/:registrationId | Cancel using the registering browser's cookie and return promoted (id and name, or null) |
 
@@ -134,4 +144,4 @@ I used Codex for implementation, tests and documentation. Three decisions change
 
 **What was checked.** I compared the proposed submission with the original PDF, especially the distinction between AI-generated changes and personal review. The automated and Chrome checks above were run by Codex. During the prototype, server tests passed despite a broken browser script. Opening the actual page exposed the error. The revised app was also checked through Chrome after the production build.
 
-**Time.** Approximately 45 minutes of AI-assisted implementation, verification and documentation across multiple work sessions, excluding gaps between them and any subsequent personal review.
+**Time.** Approximately 60 minutes of AI-assisted implementation, verification and documentation across multiple work sessions, excluding gaps between them and any subsequent personal review.

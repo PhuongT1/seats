@@ -1,14 +1,24 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Guest } from "@/features/events/event.types";
+import { Pager } from "@/components/pager";
+import { ROSTER_SIZE } from "@/features/events/event.constants";
+import type { RosterPages } from "@/features/events/paging";
+import type { EventView, Guest } from "@/features/events/event.types";
 export function GuestLists({
-  guests,
+  event,
+  go,
+  busy,
   waiting,
   setWaiting,
 }: {
-  guests: Guest[];
+  event: EventView;
+  go: (section: keyof RosterPages, page: number) => void;
+  busy: boolean;
   waiting: boolean;
   setWaiting: (v: boolean) => void;
 }) {
+  const { guests, total, capacity, pages } = event;
+  const section = waiting ? "waitlist" : "attendees";
+  const going = Math.min(total, capacity);
   const confirmed = guests.filter((g) => !g.position);
   const queue = guests.filter((g) => g.position);
   return (
@@ -19,15 +29,15 @@ export function GuestLists({
       >
         <TabsList
           aria-label="Guest lists"
-          className="h-auto w-full justify-start gap-5 rounded-none border-b bg-transparent p-0"
+          className="h-auto w-full justify-start gap-2 sm:gap-5 rounded-none border-b bg-transparent p-0"
         >
           {[
             {
               id: "attendees",
               label: "Attendees",
-              count: confirmed.length,
+              count: going,
             },
-            { id: "queue", label: "Waitlist", count: queue.length },
+            { id: "queue", label: "Waitlist", count: total - going },
           ].map((tab) => (
             <TabsTrigger
               key={tab.id}
@@ -48,6 +58,14 @@ export function GuestLists({
           <Roster people={queue} waiting />
         </TabsContent>
       </Tabs>
+      <Pager
+        label={section}
+        size={ROSTER_SIZE}
+        total={waiting ? total - going : going}
+        page={pages[section]}
+        busy={busy}
+        onPage={(page) => go(section, page)}
+      />
     </section>
   );
 }

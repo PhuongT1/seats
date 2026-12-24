@@ -5,6 +5,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and the relevant feature before changing
 - Trace a change from the component to its feature API, route, service and database rule. Reuse existing owners. Keep domain rules pure.
 - Follow [the API contract](docs/api.md). Add codes to lib/http/contract.ts first. Use request and respond. Never branch on English messages or silently retry a mutation.
 - Keep migrations additive where possible. Preserve queue ordering and owner checks. Use temporary databases for verification. Never seed an external database, log credentials or commit local configuration.
+- Follow [client data and forms](CONTRIBUTING.md#client-data-and-forms) for React Query keys, invalidation, paging limits and React Hook Form. Never infer seats or queue positions from a page length.
 - For forms, check pending, failure, recovery and success. Prevent duplicate submission and closing a pending dialog. Preserve input on failure. Check computed modal, input and button colors on desktop and mobile.
 - Add Vitest unit and integration coverage for changed rules. Run affected checks and inspect Playwright captures for UI changes. Report actual outcomes and outstanding checks. Avoid invented personal claims in the assessment.
 

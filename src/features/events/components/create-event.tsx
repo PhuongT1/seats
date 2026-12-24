@@ -1,6 +1,10 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/form-field";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { eventFormSchema } from "../event.schema";
+import { useMutation } from "@tanstack/react-query";
 import { Plus, Check } from "lucide-react";
 import { useState } from "react";
 import { Cover } from "./event-display";
@@ -13,7 +17,10 @@ export function CreateEvent() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
+      <Button
+        className="max-[359px]:gap-1 max-[359px]:px-3"
+        onClick={() => setOpen(true)}
+      >
         <Plus size={18} />
         Create event
       </Button>
@@ -23,55 +30,61 @@ export function CreateEvent() {
 }
 function EventForm({ close }: { close: () => void }) {
   const [cover, setCover] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (busy) return;
-    const form = new FormData(e.currentTarget);
-    setBusy(true);
-    setError("");
-    try {
-      const { id } = await createEvent({
-        title: String(form.get("title")),
-        capacity: Number(form.get("capacity")),
-        startsAt: new Date(String(form.get("time"))).toISOString(),
-        cover,
-      });
-      window.location.assign(eventPath(id));
-    } catch (err) {
-      setError(errorText(err));
-      setBusy(false);
-    }
-  }
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(eventFormSchema),
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+    defaultValues: { capacity: 10 },
+  });
+  const mutation = useMutation({
+    mutationFn: createEvent,
+    onSuccess: ({ id }) => window.location.assign(eventPath(id)),
+  });
+  const busy = isSubmitting || mutation.isPending || mutation.isSuccess;
+  const error = mutation.error ? errorText(mutation.error) : "";
+  const submit = handleSubmit((values) =>
+    mutation.mutate({ ...values, cover }),
+  );
   return (
     <Modal title="Create event" close={close} busy={busy}>
-      <form onSubmit={submit} aria-busy={busy} className="grid min-w-0 gap-5">
+      <form
+        noValidate
+        onSubmit={submit}
+        aria-busy={busy}
+        className="grid min-w-0 gap-5"
+      >
         <fieldset disabled={busy} className="grid min-w-0 gap-4">
-          <label>
-            Event title
-            <Input
-              name="title"
-              required
-              maxLength={EVENT_LIMITS.title}
-              placeholder="Saturday book club"
-            />
-          </label>
-          <label>
-            Date and time · {Intl.DateTimeFormat().resolvedOptions().timeZone}
-            <Input type="datetime-local" name="time" required />
-          </label>
-          <label>
-            Seat capacity
-            <Input
-              type="number"
-              name="capacity"
-              min={1}
-              max={EVENT_LIMITS.capacity}
-              defaultValue="10"
-              required
-            />
-          </label>
+          <FormField
+            label="Event title"
+            {...register("title")}
+            required
+            error={errors.title?.message}
+            maxLength={EVENT_LIMITS.title}
+            placeholder="Saturday book club"
+          />
+          <FormField
+            label={
+              "Date and time · " +
+              Intl.DateTimeFormat().resolvedOptions().timeZone
+            }
+            type="datetime-local"
+            {...register("startsAt")}
+            required
+            error={errors.startsAt?.message}
+          />
+          <FormField
+            label="Seat capacity"
+            type="number"
+            {...register("capacity", { valueAsNumber: true })}
+            min={1}
+            max={EVENT_LIMITS.capacity}
+            required
+            error={errors.capacity?.message}
+          />
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">
               Cover artwork

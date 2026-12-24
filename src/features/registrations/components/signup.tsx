@@ -1,7 +1,12 @@
 import { PendingButton } from "@/components/pending-button";
 import { GUEST_LIMITS } from "../registration.constants";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/form-field";
+import { Pager } from "@/components/pager";
+import { PERSONAL_SIZE } from "@/features/events/event.constants";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { registrationSchema } from "../registration.schema";
 import { ArrowRight, LockKeyhole, Ticket } from "lucide-react";
 import { useState } from "react";
 import { Modal } from "@/components/modal";
@@ -27,14 +32,27 @@ export function Signup({
     mutate,
   } = state;
   const [selected, select] = useState<Guest | null>(null);
-  const mine = event.guests.filter((g) => g.mine);
+  const mine = event.personal;
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(registrationSchema),
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+  });
+  const submit = handleSubmit(async (input) => {
+    if (await mutate({ input })) reset();
+  });
   return (
     <aside className="panel min-w-0 p-6 sm:p-8 lg:col-start-2 lg:row-span-2 lg:row-start-1">
       {!state.staleAfterWrite && (
         <>
           <EventCapacity
             capacity={event.capacity}
-            total={event.guests.length}
+            total={event.total}
             closed={closed}
           />{" "}
           <h2 className="heading">
@@ -55,34 +73,31 @@ export function Signup({
             <form
               aria-busy={pending === "join"}
               className="mt-6 grid min-w-0 gap-5"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void mutate({ form: e.currentTarget });
-              }}
+              noValidate
+              onSubmit={submit}
+              onChange={clearError}
             >
-              <label>
-                Full name
-                <Input
-                  disabled={busy}
-                  autoComplete="name"
-                  name="name"
-                  placeholder="Alex Morgan"
-                  maxLength={GUEST_LIMITS.name}
-                  required
-                />
-              </label>
-              <label>
-                Email address
-                <Input
-                  disabled={busy}
-                  autoComplete="email"
-                  type="email"
-                  name="email"
-                  placeholder="alex@example.com"
-                  maxLength={GUEST_LIMITS.email}
-                  required
-                />
-              </label>
+              <FormField
+                label="Full name"
+                {...register("name")}
+                error={errors.name?.message}
+                disabled={busy}
+                autoComplete="name"
+                placeholder="Alex Morgan"
+                maxLength={GUEST_LIMITS.name}
+                required
+              />
+              <FormField
+                label="Email address"
+                {...register("email")}
+                error={errors.email?.message}
+                disabled={busy}
+                autoComplete="email"
+                type="email"
+                placeholder="alex@example.com"
+                maxLength={GUEST_LIMITS.email}
+                required
+              />
               <PendingButton
                 pending={pending === "join"}
                 pendingText={left ? "Reserving…" : "Joining…"}
@@ -102,7 +117,10 @@ export function Signup({
       )}
       {offline && (
         <p role="alert" className="muted mt-3">
-          Couldn’t refresh. Retrying shortly.
+          Couldn’t refresh.{" "}
+          <button className="underline" onClick={() => state.retry()}>
+            Try again
+          </button>
         </p>
       )}
       {error && !selected && (
@@ -146,6 +164,16 @@ export function Signup({
             )}
           </div>
         ))}
+      {!state.staleAfterWrite && (
+        <Pager
+          label="your registrations"
+          page={event.pages.personal}
+          total={event.personalTotal}
+          size={PERSONAL_SIZE}
+          busy={busy}
+          onPage={(page) => state.go("personal", page)}
+        />
+      )}
       {selected && (
         <Modal
           title="Cancel registration?"

@@ -1,3 +1,4 @@
+import type { RosterPages } from "./paging";
 export interface EventInfo {
   id: number;
   title: string;
@@ -16,4 +17,12 @@ export interface Guest {
 }
 export interface EventView extends EventInfo {
   guests: Guest[];
+  total: number;
+  personal: Guest[];
+  personalTotal: number;
+  pages: RosterPages;
+}
+export interface DirectoryPage {
+  items: EventSummary[];
+  nextCursor: number | null;
 }

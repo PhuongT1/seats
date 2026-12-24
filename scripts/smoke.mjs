@@ -27,7 +27,7 @@ async function call(
   };
 }
 const events = await call("", 200);
-assert.ok(events.json.some((e) => e.title === "Sunrise Hiking Club"));
+assert.ok(events.json.items.some((e) => e.title === "Sunrise Hiking Club"));
 const {
   json: { id },
 } = await call("", 201, {
