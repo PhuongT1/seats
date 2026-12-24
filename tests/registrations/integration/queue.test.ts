@@ -139,3 +139,28 @@ it("keeps personal registrations accessible beyond the public page and recalcula
   ).toEqual(next.guests[0]);
   expect(JSON.stringify(next)).not.toContain(owner);
 });
+
+it("filters inside the ranked roster without moving people or disclosing email", async () => {
+  const id = await setup();
+  for (const name of ["Alex", "Ben", "Alan", "Ali"]) await join(id, name);
+  const result = await getEvent(id, null, {
+    tab: "waitlist",
+    q: " AL ",
+    page: "9",
+    limit: "1",
+  });
+  expect(result).toMatchObject({
+    total: 4,
+    pagination: { total: 2, page: 2, totalPages: 2 },
+    guests: [{ name: "Ali", position: 3 }],
+  });
+  expect(result.guests[0]).not.toHaveProperty("ownerHash");
+  for (const q of ["%", "_", "example.org", "Alan"]) {
+    expect((await getEvent(id, null, { q })).guests).toEqual([]);
+  }
+  for (const q of [" ", "x".repeat(61)])
+    await expect(getEvent(id, null, { q })).rejects.toThrow();
+  await expect(
+    getEvent(id, null, { tab: "personal", q: "Ben" }),
+  ).rejects.toThrow();
+});

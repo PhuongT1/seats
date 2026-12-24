@@ -30,7 +30,7 @@ export async function prefetchDirectory(
 export async function prefetchEvent(
   id: number,
   ownerHash: string | null,
-  { tab: selected, pages }: ReturnType<typeof rosterView> = rosterView(
+  { tab: selected, pages, q }: ReturnType<typeof rosterView> = rosterView(
     new URLSearchParams(),
   ),
 ) {
@@ -39,9 +39,13 @@ export async function prefetchEvent(
   const [event] = await Promise.all(
     tabs.map((tab) =>
       client.fetchQuery({
-        queryKey: eventKeys.roster(id, rosterParams(tab, pages[tab])),
+        queryKey: eventKeys.roster(id, rosterParams(tab, pages[tab], q)),
         queryFn: () =>
-          getEvent(id, ownerHash, { tab, page: String(pages[tab]) }),
+          getEvent(id, ownerHash, {
+            tab,
+            page: String(pages[tab]),
+            ...(tab === selected && q ? { q } : {}),
+          }),
       }),
     ),
   );

@@ -62,11 +62,12 @@ export function readDirectory(
 }
 export function readEvent(
   id: number,
-  { tab, page, limit }: RosterQuery,
+  { tab, page, limit, q }: RosterQuery,
   signal: AbortSignal,
 ) {
   const params = new URLSearchParams({
     tab,
+    ...(q ? { q } : {}),
     page: String(page),
     limit: String(limit),
   });

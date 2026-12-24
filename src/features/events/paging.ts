@@ -1,3 +1,4 @@
+import { GUEST_LIMITS } from "@/constants/registrations";
 import { ORDER } from "@/constants/sorting";
 import { PAGINATION } from "@/constants/pagination";
 import {
@@ -59,18 +60,30 @@ export function directoryParams({
     ...(period === PERIOD.PAST ? ARCHIVE_SORT : DIRECTORY_SORT[sort]),
   };
 }
-export const rosterSchema = z.strictObject({
-  tab: z.enum(ROSTER_TAB).default(ROSTER_TAB.ATTENDEES),
-  ...pagingFields,
-});
+
+export const rosterName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(GUEST_LIMITS.name)
+  .regex(/^[^\p{Cc}]+$/u);
+export const rosterSchema = z
+  .strictObject({
+    q: rosterName.optional(),
+    tab: z.enum(ROSTER_TAB).default(ROSTER_TAB.ATTENDEES),
+    ...pagingFields,
+  })
+  .refine(({ tab, q }) => tab !== ROSTER_TAB.PERSONAL || !q);
 export type RosterQuery = z.output<typeof rosterSchema>;
 export type RosterPages = Record<RosterQuery["tab"], number>;
 export function rosterParams(
   tab: RosterQuery["tab"],
   page: number,
+  q?: string,
 ): RosterQuery {
   return {
     tab,
+    ...(q && tab !== ROSTER_TAB.PERSONAL ? { q } : {}),
     page,
     limit: PAGINATION.limit,
   };

@@ -7,7 +7,7 @@ import {
   EVENT_LIMITS,
 } from "@/constants/events";
 import { pageNumber, type ParamsReader } from "@/lib/url-state";
-import type { DirectoryFilter } from "./paging";
+import { rosterName, type DirectoryFilter } from "./paging";
 export function directoryView(params: ParamsReader) {
   const q = params.get("q")?.trim();
   const days = Object.values(DATE_RANGE).find(
@@ -37,6 +37,7 @@ export function rosterView(params: ParamsReader) {
   const page = pageNumber(params.get("page"));
   const other = pageNumber(params.get("otherPage"));
   return {
+    q: rosterName.safeParse(params.get("q")).data,
     waiting,
     tab,
     pages: {

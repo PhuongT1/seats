@@ -17,6 +17,7 @@ it("isolates each roster page and each event", () => {
   expect(key).not.toEqual(eventKeys.roster(2, params));
   for (const other of [
     rosterParams("attendees", 2),
+    rosterParams("attendees", 1, "Mia"),
     rosterParams("waitlist", 1),
     rosterParams("personal", 1),
     { ...params, limit: 3 },

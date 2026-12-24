@@ -12,7 +12,7 @@ export async function readRoster(
   capacity: number,
   total: number,
   owner: string | null,
-  { tab, page, limit }: RosterQuery,
+  { tab, page, limit, q }: RosterQuery,
 ) {
   const confirmed = Math.min(total, capacity);
   if (tab === ROSTER_TAB.PERSONAL) {
@@ -41,6 +41,43 @@ export async function readRoster(
     };
   }
   const waiting = tab === ROSTER_TAB.WAITLIST;
+  if (q) {
+    // Filter after ranking, so a match keeps its original seat or waitlist position.
+    // Clamp in this same snapshot even when the last page disappeared.
+    const rows = await tx.$queryRaw<
+      {
+        id: number;
+        name: string;
+        ownerHash: string;
+        ordinal: number;
+        matches: number;
+      }[]
+    >`
+      WITH ranked AS (
+        SELECT id, name, "ownerHash", row_number() OVER (ORDER BY id)::int AS ordinal
+        FROM "Registration" WHERE "eventId" = ${eventId}
+      ), matching AS (
+        SELECT * FROM ranked
+        WHERE (ordinal > ${capacity}) = ${waiting}
+          AND strpos(lower(name), lower(${q})) > 0
+      )
+      SELECT *, count(*) OVER ()::int AS matches FROM matching
+      ORDER BY ordinal LIMIT ${limit}
+      OFFSET LEAST(${page - 1}, (SELECT (count(*) - 1) / ${limit} FROM matching)) * ${limit}`;
+    const count = rows[0]?.matches ?? 0;
+    const { current } = pageWindow(count, page, limit);
+    return {
+      tab,
+      total,
+      pagination: countedPage(current, limit, count),
+      guests: rows.map(({ id, name, ownerHash, ordinal }) => ({
+        id,
+        name,
+        mine: ownerHash === owner,
+        position: waitlistPosition(ordinal - 1, capacity),
+      })),
+    };
+  }
   const count = waiting ? total - confirmed : confirmed;
   const { skip: offset, current } = pageWindow(count, page, limit);
   const skip = offset + (waiting ? confirmed : 0);
