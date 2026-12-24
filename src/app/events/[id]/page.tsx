@@ -1,8 +1,9 @@
+import { AppError } from "@/lib/app-error";
 import { notFound } from "next/navigation";
-import { getEvent, AppError } from "@/lib/events";
+import { getEvent } from "@/features/events/server/event.service";
 import { owner, type Context } from "@/lib/http";
 import { idSchema } from "@/lib/schemas";
-import { EventDetails } from "@/components/event-details";
+import { EventDetails } from "@/features/events/components/event-details";
 export default async function EventPage({ params }: Context) {
   const id = idSchema.safeParse((await params).id);
   if (!id.success) notFound();

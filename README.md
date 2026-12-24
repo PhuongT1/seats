@@ -2,7 +2,7 @@
 
 A small event signup app with a first-in, first-out waitlist. Organizers set a capacity. Attendees can see where they stand and cancel their own registration.
 
-[Written answers and selected work](ANSWERS.md) · [Design decisions](#design-decisions) · [AI usage](#ai-usage)
+[Written answers and selected work](ANSWERS.md) · [Database diagram](#database-diagram) · [Design decisions](#design-decisions) · [AI usage](#ai-usage)
 
 ![Six sample events with dates, capacity and availability](docs/preview.png)
 
@@ -17,6 +17,8 @@ npm run dev
 ```
 
 Open [127.0.0.1:3000](http://127.0.0.1:3000). The launcher installs locked dependencies automatically if needed, starts a private PostgreSQL 17 instance, generates Prisma Client, applies migrations and seeds an empty database. Keep npm install scripts enabled. Local data lives under the ignored data/local directory. Stop with Ctrl+C.
+
+**Inspect the data** — Click **Database** in the header or visit [/database](http://127.0.0.1:3000/database) on the port printed by Next.js. The read-only explorer shows live column types, keys and related rows. Select an event and click **View rows** to refresh it after a signup or cancellation. No database client or credentials are required. [Preview the explorer](docs/database.png).
 
 **Docker Compose** — For a production build and a separate PostgreSQL container, run the following instead.
 
@@ -34,13 +36,54 @@ Use the same URL. The app waits for database readiness before migration and seed
 
 Sample attendees belong to no real browser. Create your own registration to try cancellation. The cover picker is the optional extra. Distinct artwork makes events easier to recognize without adding uploads or external storage.
 
+## Database diagram
+
+```mermaid
+erDiagram
+    Event ||--o{ Registration : receives
+    Event {
+        int id PK
+        varchar title
+        timestamptz startsAt
+        int capacity
+        int cover
+    }
+    Registration {
+        int id PK
+        int eventId FK
+        varchar name
+        varchar email
+        char ownerHash
+        timestamptz createdAt
+    }
+```
+
+Each registration points to exactly one event through `Registration.eventId → Event.id`. An event may have zero or more registrations. PostgreSQL enforces a composite unique constraint on `(eventId, email)`, indexes the queue by `(eventId, id)` and cascades deletion of a parent event. The app exposes no event deletion endpoint. Prisma also maintains its own migration history.
+
+**Walkthrough.** On a fresh installation, select Vinyl Listening Night. Its capacity is 8 and there are 10 active rows. In ascending registration ID order, rows 1–8 are confirmed, row 9 is waiting at #1 and row 10 at #2. Position is calculated from row order, never by subtracting IDs. A cancellation removes a row. Use a new one-seat event to see this happen with registrations you own.
+
+The explorer runs only in embedded development mode. It reads a consistent snapshot and shows 20 registrations per page. Column names are visible, but email and session digest values are never fetched for display. [Prisma schema](prisma/schema.prisma) · [SQL constraints and indexes](prisma/migrations/20261224000000_init/migration.sql).
+
+### Optional external database
+
+The default launcher generates credentials locally and passes DATABASE_URL to child processes. It stores the PostgreSQL cluster in `data/local/pg17` and the private key file in `data/local/key`. Never share this directory or a database URL.
+
+For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.example) to `.env.local`, set DATABASE_MODE=external and provide DATABASE_URL locally. The dev launcher skips migrations, seeding and the explorer in this mode. Normal app operations still write to that database. Tests always use an isolated cluster.
+
 ## Design decisions
 
-**One ordered queue per event.** After locking the event row with PostgreSQL FOR UPDATE, a transaction inserts or deletes a registration and reads the resulting roster. The first N remaining IDs are confirmed. Position zero means confirmed and positive positions start at one. Deleting a confirmed entry moves the first waiting attendee across the boundary. Deleting a waiting entry only closes a gap. There is no stored position or promotion job to get out of sync.
+**One ordered queue per event.** After locking the event row with PostgreSQL FOR UPDATE, a transaction inserts or deletes a registration and determines only the affected position or promotion. The first N remaining IDs are confirmed. Position zero means confirmed and positive positions start at one. Deleting a confirmed entry moves the first waiting attendee across the boundary. Deleting a waiting entry only closes a gap. There is no stored position or promotion job to get out of sync.
 
-**Ordering and contention.** FIFO follows the order accepted under the event lock, not browser timestamps. The (eventId, id) index supports ordered reads. A unique (eventId, email) constraint rejects duplicates even under contention. Writers for different events can proceed independently. Reading a full roster within each write transaction is a deliberate small-event trade-off. For larger events I would measure lock wait and query plans, paginate rosters and shorten the critical section.
+**Ordering and contention.** FIFO follows the order accepted under the event lock, not browser timestamps. The (eventId, id) index supports ordered reads. A unique (eventId, email) constraint rejects duplicates even under contention. Writers for different events can proceed independently. The client reloads the roster after the write commits. For larger events I would measure lock waits and query plans and paginate public rosters.
 
-**One Next.js application.** Server-rendered pages and REST handlers share the same TypeScript services. Client components handle forms, local dates and targeted refreshes. The UI uses Tailwind CSS and locally customized shadcn/ui components for buttons, inputs, dialogs, tabs and capacity indicators. Radix primitives provide keyboard navigation and focus management. The directory uses counts. Only a visible event page polls its roster. This keeps the demo easy to run and avoids maintaining a separate API deployment.
+**One Next.js application.** Server-rendered pages and REST handlers share the same TypeScript services. Client components handle forms, local dates and targeted refreshes. The UI uses Tailwind CSS and locally customized shadcn/ui components for buttons, inputs, dialogs, tabs and capacity indicators. Radix primitives provide keyboard navigation and focus management. The visible directory refreshes counts every 15 seconds. An open event page refreshes its roster every 10 seconds while visible. This keeps the demo easy to run and avoids maintaining a separate API deployment.
+
+### Source layout
+
+- [App routes](src/app) handle rendering, request parsing and HTTP responses.
+- [Events](src/features/events) owns event creation, discovery, detail views and shared capacity components.
+- [Registrations](src/features/registrations) owns signup, cancellation, locking and the queue rule used by both the roster and the inspector.
+- [Database explorer](src/features/database) contains the local schema and row views. [Shared UI](src/components/ui) contains reusable shadcn/ui primitives.
 
 ### Assumptions and limits
 
@@ -56,8 +99,8 @@ Sample attendees belong to no real browser. Create your own registration to try 
 | GET /api/events | Events ordered by start time with registration totals |
 | POST /api/events | Create from title, startsAt (UTC ISO string), capacity and optional cover (0–5) |
 | GET /api/events/:id | Event and ordered guests with mine and position |
-| POST /api/events/:id/registrations | Register a name and email, returning registrationId and updated event |
-| DELETE /api/events/:id/registrations/:registrationId | Cancel using the registering browser's cookie and return updated event |
+| POST /api/events/:id/registrations | Register a name and email, returning registrationId and position |
+| DELETE /api/events/:id/registrations/:registrationId | Cancel using the registering browser's cookie and return promoted (id and name, or null) |
 
 Use JSON for POST requests. Validation errors return 400, unavailable resources return 404, and duplicate or closed registrations return 409.
 
@@ -69,7 +112,7 @@ npm run typecheck
 npm run build
 ```
 
-The seven Vitest cases use schema validation and an isolated temporary PostgreSQL cluster. They cover invalid input, email normalization, concurrent duplicate attempts, 20 contenders for one seat, waitlist gaps and rejoining, cancellation scope and privacy, and the start-time cutoff. These tests target mistakes a happy-path form submission would miss.
+The eleven Vitest cases use schema validation and an isolated temporary PostgreSQL cluster. They cover invalid input, email normalization, concurrent duplicate attempts, 20 contenders for one seat, waitlist gaps and rejoining, cancellation scope and privacy, the start-time cutoff, repeated cancellation, simultaneous signup and cancellation, and inspector pagination and privacy. These tests target mistakes a happy-path form submission would miss.
 
 The CI workflow also runs `node scripts/smoke.mjs` against a disposable Compose instance. This creates an event and checks real HTTP status codes, cookies, unauthorized cancellation and promotion. Browser checks during development covered a 375px viewport, a UTC server with different browser timezones, reload persistence and promotion across two sessions.
 
@@ -82,4 +125,4 @@ I used Codex for implementation, tests and documentation. Two decisions changed 
 
 **What was checked.** I compared the proposed submission with the original PDF, especially the distinction between AI-generated changes and personal review. The automated and Chrome checks above were run by Codex. During the prototype, server tests passed despite a broken browser script. Opening the actual page exposed the error. The revised app was also checked through Chrome after the production build.
 
-**Time.** Approximately 25 minutes of AI-assisted implementation, verification and documentation across two work sessions, excluding the gap between them and any subsequent personal review.
+**Time.** Approximately 35 minutes of AI-assisted implementation, verification and documentation across multiple work sessions, excluding gaps between them and any subsequent personal review.

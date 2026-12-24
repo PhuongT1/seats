@@ -1,4 +1,7 @@
-import { createEvent, listEvents } from "@/lib/events";
+import {
+  createEvent,
+  listEvents,
+} from "@/features/events/server/event.service";
 import { body, respond } from "@/lib/http";
 export function GET() {
   return respond(listEvents);

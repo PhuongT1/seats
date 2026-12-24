@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { ZodError } from "zod";
-import { AppError } from "./events";
+import { AppError } from "./app-error";
 
 export type Context = { params: Promise<{ id: string }> };
 export const digest = (token: string) =>

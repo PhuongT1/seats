@@ -1,18 +1,7 @@
 import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-  mkdtempSync,
-  rmdirSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
-import { resolve } from "node:path";
-import { createServer } from "node:net";
+import { existsSync, readFileSync } from "node:fs";
 import { once } from "node:events";
-
+import { startDatabase } from "./database.mjs";
 const testing = process.argv[2] === "test";
 async function run(command, ...args) {
   const child = spawn(command, args, {
@@ -48,44 +37,34 @@ if (needsInstall()) {
   console.log("Preparing Seats dependencies from package-lock.json…");
   await run("npm", "ci", "--include=dev", "--no-audit", "--no-fund");
 }
-console.log("Starting private PostgreSQL…");
-const { default: Postgres } = await import("embedded-postgres");
-const directory = testing
-  ? mkdtempSync(resolve(tmpdir(), "seats-"))
-  : resolve("data", "local");
-mkdirSync(directory, { recursive: true });
-const databaseDir = resolve(directory, "pg17");
-const secret = resolve(directory, "key");
-if (!testing && !existsSync(secret))
-  writeFileSync(secret, randomBytes(24).toString("hex"), { mode: 0o600 });
-const password = testing
-  ? randomBytes(24).toString("hex")
-  : readFileSync(secret, "utf8");
-const probe = createServer().listen(0, "127.0.0.1");
-await once(probe, "listening");
-const { port } = probe.address();
-probe.close();
-const pg = new Postgres({
-  databaseDir,
-  port,
-  user: "postgres",
-  password,
-  persistent: !testing,
-  postgresFlags: ["-h", "127.0.0.1"],
-  onLog: () => {},
-});
-process.env.DATABASE_URL = `postgresql://postgres:${password}@127.0.0.1:${port}/postgres`;
-if (!existsSync(resolve(databaseDir, "PG_VERSION"))) await pg.initialise();
-await pg.start();
+
+if (!testing && existsSync(".env.local")) process.loadEnvFile(".env.local");
+const mode = testing ? "embedded" : (process.env.DATABASE_MODE ?? "embedded");
+if (!["embedded", "external"].includes(mode))
+  throw Error("Expected DATABASE_MODE=embedded or external.");
+if (
+  mode === "external" &&
+  !/^postgres(ql)?:\/\//.test(process.env.DATABASE_URL ?? "")
+)
+  throw Error(
+    "External mode requires a PostgreSQL DATABASE_URL in .env.local.",
+  );
+process.env.DATABASE_MODE = mode;
+const local = mode === "embedded" ? await startDatabase(testing) : null;
+if (local) process.env.DATABASE_URL = local.url;
 try {
   await run("prisma", "generate", "--no-hints");
-  await run("prisma", "migrate", "deploy");
+  if (local) await run("prisma", "migrate", "deploy");
   if (testing) await run("vitest", "run");
   else {
-    await run("tsx", "prisma/seed.ts");
+    if (local) {
+      await run("tsx", "prisma/seed.ts");
+      console.log(
+        "Seats · PostgreSQL 17 · Open /database to explore tables and relationships.",
+      );
+    }
     await run("next", "dev", "--webpack", "-H", "127.0.0.1");
   }
 } finally {
-  await pg.stop();
-  if (testing && !existsSync(databaseDir)) rmdirSync(directory);
+  await local?.stop();
 }

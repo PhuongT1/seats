@@ -1,4 +1,5 @@
-import { AppError, cancel } from "@/lib/events";
+import { AppError } from "@/lib/app-error";
+import { cancel } from "@/features/registrations/server/registration.service";
 import { checkOrigin, owner, respond } from "@/lib/http";
 import { idSchema } from "@/lib/schemas";
 export function DELETE(

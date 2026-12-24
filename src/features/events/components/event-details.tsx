@@ -1,0 +1,59 @@
+"use client";
+import Link from "next/link";
+import { ArrowLeft, Check, Link2 } from "lucide-react";
+import { useState } from "react";
+import type { EventView } from "../event.types";
+import { Cover, Time } from "./event-display";
+import { useEvent } from "@/features/registrations/use-event";
+import { Signup } from "@/features/registrations/components/signup";
+import { GuestLists } from "@/features/registrations/components/guest-lists";
+export function EventDetails({
+  initial,
+  now,
+}: {
+  initial: EventView;
+  now: number;
+}) {
+  const state = useEvent(initial, now);
+  const { event, waiting, setWaiting } = state;
+  const left = Math.max(0, event.capacity - event.guests.length);
+  const [copied, setCopied] = useState("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      setCopied("Copied");
+    } catch {
+      setCopied("Copy from address bar");
+    }
+    setTimeout(() => setCopied(""), 2400);
+  }
+  return (
+    <>
+      <div className="mb-6 flex items-center justify-between text-sm font-semibold">
+        <Link href="/" className="flex items-center gap-2">
+          <ArrowLeft size={17} />
+          All events
+        </Link>
+        <button onClick={copy} className="flex items-center gap-2">
+          {copied ? <Check size={17} /> : <Link2 size={17} />}
+          {copied || "Copy link"}
+        </button>
+      </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[1.65fr_1fr] lg:gap-8">
+        <section className="min-w-0">
+          <Cover index={event.cover} className="aspect-[2.12] rounded-[24px]" />
+          <h1 className="mb-3 mt-6 text-4xl font-bold leading-tight tracking-[-.055em] sm:text-5xl">
+            {event.title}
+          </h1>
+          <Time iso={event.startsAt} full />
+        </section>
+        <Signup state={state} left={left} />
+        <GuestLists
+          guests={event.guests}
+          waiting={waiting}
+          setWaiting={setWaiting}
+        />
+      </div>
+    </>
+  );
+}

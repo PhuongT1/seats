@@ -1,9 +1,11 @@
 "use client";
-import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Plus, Check } from "lucide-react";
 import { useState } from "react";
-import { Cover, Modal, send, errorText } from "./shared";
+import { Cover } from "./event-display";
+import { Modal } from "@/components/modal";
+import { send, errorText } from "@/lib/api-client";
 
 const themes = [
   "Sunrise",

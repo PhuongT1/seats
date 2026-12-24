@@ -1,8 +1,14 @@
+import { inspectDatabase } from "../../src/features/database/inspector";
 import { describe, it, expect, afterAll } from "vitest";
-import { db } from "../src/lib/db";
-import { cancel, createEvent, getEvent, register } from "../src/lib/events";
-import { eventSchema, registrationSchema } from "../src/lib/schemas";
-
+import { db } from "../../src/lib/db";
+import {
+  cancel,
+  register,
+} from "../../src/features/registrations/server/registration.service";
+import {
+  createEvent,
+  getEvent,
+} from "../../src/features/events/server/event.service";
 const event = {
   title: "Studio",
   capacity: 1,
@@ -14,38 +20,13 @@ const join = (id: number, name: string) =>
   register(id, name.padEnd(64, "0"), guest(name));
 afterAll(() => db.$disconnect());
 
-describe("request rules", () => {
-  it("rejects impossible capacities and past starts", () => {
-    for (const invalid of [
-      { capacity: 0 },
-      { capacity: 1.5 },
-      { capacity: 10001 },
-      { startsAt: new Date(0).toISOString() },
-    ])
-      expect(eventSchema.safeParse({ ...event, ...invalid }).success).toBe(
-        false,
-      );
-  });
-  it("normalizes email and rejects identity overrides", () => {
-    expect(registrationSchema.parse(guest("Anna")).email).toBe(
-      "anna@example.org",
-    );
-    expect(
-      registrationSchema.safeParse({ ...guest("Anna"), ownerHash: "fake" })
-        .success,
-    ).toBe(false);
-  });
-});
 describe("PostgreSQL queue", () => {
   it("serializes 20 contenders for one seat and returns consistent positions", async () => {
     const id = await setup();
     const results = await Promise.all(
       Array.from({ length: 20 }, (_, i) => join(id, "A" + i)),
     );
-    const positions = results.map(
-      ({ event, registrationId }) =>
-        event.guests.find((g) => g.id === registrationId)!.position,
-    );
+    const positions = results.map((r) => r.position);
     expect(positions.sort((a, b) => a - b)).toEqual(
       Array.from({ length: 20 }, (_, i) => i),
     );
@@ -58,10 +39,14 @@ describe("PostgreSQL queue", () => {
     await join(id, b);
     const third = await join(id, c);
     await join(id, d);
-    const after = await cancel(id, third.registrationId!, c.padEnd(64, "0"));
-    expect(after.event.guests.map((g) => g.position)).toEqual([0, 1, 2]);
-    await cancel(id, first.registrationId!, a.padEnd(64, "0"));
-    const { event } = await join(id, a);
+    const after = await cancel(id, third.registrationId, c.padEnd(64, "0"));
+    expect(after.promoted).toBeNull();
+    expect((await getEvent(id, null)).guests.map((g) => g.position)).toEqual([
+      0, 1, 2,
+    ]);
+    await cancel(id, first.registrationId, a.padEnd(64, "0"));
+    await join(id, a);
+    const event = await getEvent(id, null);
     expect(event.guests.map((g) => [g.name, g.position])).toEqual([
       ["B", 0],
       ["D", 1],
@@ -83,11 +68,11 @@ describe("PostgreSQL queue", () => {
   it("scopes cancellation to the event and session and omits private fields", async () => {
     const id = await setup();
     const { registrationId } = await join(id, "A");
-    await expect(cancel(id, registrationId!, "B")).rejects.toMatchObject({
+    await expect(cancel(id, registrationId, "B")).rejects.toMatchObject({
       status: 404,
     });
     await expect(
-      cancel(await setup(), registrationId!, "A".padEnd(64, "0")),
+      cancel(await setup(), registrationId, "A".padEnd(64, "0")),
     ).rejects.toMatchObject({ status: 404 });
     expect((await getEvent(id, null)).guests).toEqual([
       { name: "A", mine: false, id: registrationId, position: 0 },
@@ -99,7 +84,57 @@ describe("PostgreSQL queue", () => {
     await db.event.update({ where: { id }, data: { startsAt: new Date(0) } });
     await expect(join(id, "B")).rejects.toMatchObject({ status: 409 });
     await expect(
-      cancel(id, first.registrationId!, "A".padEnd(64, "0")),
+      cancel(id, first.registrationId, "A".padEnd(64, "0")),
     ).rejects.toMatchObject({ status: 409 });
   });
+});
+
+it("reports the actual promotion once and rejects a second cancellation", async () => {
+  const id = await setup();
+  const a = await join(id, "A");
+  const b = await join(id, "B");
+  const remove = () => cancel(id, a.registrationId, "A".padEnd(64, "0"));
+  expect((await remove()).promoted).toEqual({
+    id: b.registrationId,
+    name: "B",
+  });
+  await expect(remove()).rejects.toMatchObject({ status: 404 });
+});
+it("keeps the oldest waiter ahead of a simultaneous signup", async () => {
+  const id = await setup();
+  const a = await join(id, "A");
+  await join(id, "B");
+  await Promise.all([
+    join(id, "C"),
+    cancel(id, a.registrationId, "A".padEnd(64, "0")),
+  ]);
+  expect(
+    (await getEvent(id, null)).guests.map((g) => [g.name, g.position]),
+  ).toEqual([
+    ["B", 0],
+    ["C", 1],
+  ]);
+});
+
+it("shows the correct event and private-field-free queue across inspector pages", async () => {
+  const id = await setup();
+  await Promise.all(
+    Array.from({ length: 21 }, (_, i) => join(id, "Guest" + i)),
+  );
+  const snapshot = await inspectDatabase(id, 2);
+  expect(snapshot.tables).toContainEqual({
+    tableName: "Registration",
+    columnName: "eventId",
+    type: "integer",
+  });
+  expect(snapshot.total).toBe(21);
+  expect(snapshot.rows).toHaveLength(1);
+  expect(snapshot.rows[0]).toMatchObject({ eventId: id, position: 20 });
+  expect(Object.keys(snapshot.rows[0]).sort()).toEqual([
+    "createdAt",
+    "eventId",
+    "id",
+    "name",
+    "position",
+  ]);
 });

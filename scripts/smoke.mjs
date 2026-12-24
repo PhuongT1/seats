@@ -42,10 +42,18 @@ await call(path, 409, { data: first });
 const b = await call(path, 201, {
   data: { name: "Kim", email: "kim@example.org" },
 });
-assert.equal(b.json.event.guests[1].position, 1);
+assert.equal(b.json.position, 1);
 const cancel = path + "/" + a.json.registrationId;
 await call(cancel, 404, { method: "DELETE", cookie: b.cookie });
-await call(cancel, 200, { method: "DELETE", cookie: a.cookie });
+const canceled = await call(cancel, 200, {
+  method: "DELETE",
+  cookie: a.cookie,
+});
+assert.deepEqual(canceled.json.promoted, {
+  id: b.json.registrationId,
+  name: "Kim",
+});
+await call(cancel, 404, { method: "DELETE", cookie: a.cookie });
 const result = await call("/" + id, 200, { cookie: b.cookie });
 assert.deepEqual(result.json.guests, [
   { id: b.json.registrationId, name: "Kim", position: 0, mine: true },

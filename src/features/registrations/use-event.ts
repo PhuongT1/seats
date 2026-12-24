@@ -1,11 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { EventView } from "@/lib/events";
-import { errorText, send } from "./shared";
-
-type Mutation = { event: EventView; registrationId: number | null };
-export type Guest = EventView["guests"][number];
-
+import type { EventView, Guest } from "../events/event.types";
+import type { SignupResult, CancellationResult } from "./registration.types";
+import { send, errorText } from "@/lib/api-client";
 export function useEvent(initial: EventView, now: number) {
   const [event, setEvent] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -67,35 +64,37 @@ export function useEvent(initial: EventView, now: number) {
     setError("");
     const url = path + "/registrations";
     try {
-      const result =
-        "form" in action
-          ? await send<Mutation>(
-              url,
-              Object.fromEntries(new FormData(action.form)),
-            )
-          : await send<Mutation>(url + "/" + action.guest.id);
-      const next = result.event;
-      setEvent(next);
-      setOffline(false);
       if ("form" in action) {
+        const { position } = await send<SignupResult>(
+          url,
+          Object.fromEntries(new FormData(action.form)),
+        );
         action.form.reset();
-        const guest = next.guests.find((g) => g.id === result.registrationId)!;
-        setWaiting(Boolean(guest.position));
+        setWaiting(Boolean(position));
         setMessage(
-          guest.position
-            ? "You’re #" + guest.position + " on the waitlist."
+          position
+            ? "You’re #" + position + " on the waitlist."
             : "Your seat is confirmed!",
         );
       } else {
-        const promoted =
-          action.guest.position === 0 && next.guests.length >= next.capacity;
-        const name = next.guests[next.capacity - 1]?.name;
+        const { promoted } = await send<CancellationResult>(
+          url + "/" + action.guest.id,
+        );
         setWaiting(false);
         setMessage(
           promoted
-            ? "Registration canceled. " + name + " now has a seat."
+            ? "Registration canceled. " + promoted.name + " now has a seat."
             : "Registration canceled.",
         );
+      }
+      // A failed refresh must not be reported as a failed registration.
+      try {
+        const response = await fetch(path, { cache: "no-store" });
+        if (!response.ok) throw Error();
+        setEvent(await response.json());
+        setOffline(false);
+      } catch {
+        setOffline(true);
       }
     } catch (err) {
       setError(errorText(err));

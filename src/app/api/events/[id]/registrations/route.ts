@@ -1,4 +1,4 @@
-import { register } from "@/lib/events";
+import { register } from "@/features/registrations/server/registration.service";
 import { body, respond, withSession, type Context } from "@/lib/http";
 import { idSchema } from "@/lib/schemas";
 export function POST(req: Request, { params }: Context) {
