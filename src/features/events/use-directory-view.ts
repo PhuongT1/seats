@@ -3,15 +3,26 @@ import { useQueryClient } from "@tanstack/react-query";
 import { directoryOptions } from "./event.queries";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
-import { DEFAULT_FILTER } from "@/constants/events";
+
 import { writeParams } from "@/lib/url-state";
-import { directoryView } from "./view-params";
+import { directoryView, directoryPatch } from "./view-params";
 import type { DirectoryFilter } from "./paging";
 import { rememberDirectory, restoreDirectory } from "./directory-return";
 import { useDirectory } from "./use-directory";
 
 export function useDirectoryView() {
-  const { filter, depth } = directoryView(useSearchParams());
+  const params = useSearchParams();
+  const { filter, depth } = directoryView(params);
+  useEffect(() => {
+    // Next applies native history writes in a transition. Never replay a stale URL.
+    if (
+      location.pathname === "/" &&
+      new URLSearchParams(location.search).toString() === params.toString()
+    ) {
+      const current = directoryView(params);
+      writeParams(directoryPatch(current.filter, current.depth));
+    }
+  }, [params]);
   const client = useQueryClient();
   const leaving = useRef(false);
   const restored = useRef(false);
@@ -32,7 +43,7 @@ export function useDirectoryView() {
   }
   const query = useDirectory(filter);
   const { data, isFetching, isError, hasNextPage, fetchNextPage } = query;
-  const loaded = data?.pages.length ?? 0;
+  const loaded = query.isPlaceholderData ? 0 : (data?.pages.length ?? 0);
   const pages = data?.pages.slice(0, depth) ?? [];
   useEffect(() => {
     if (!leaving.current && loaded >= depth && restoreDirectory())
@@ -47,16 +58,7 @@ export function useDirectoryView() {
       next.sort === filter.sort
     )
       return;
-    writeParams(
-      {
-        q: next.q,
-        days: next.days,
-        period: next.period === DEFAULT_FILTER.period ? null : next.period,
-        sort: next.sort === DEFAULT_FILTER.sort ? null : next.sort,
-        page: null,
-      },
-      "push",
-    );
+    writeParams(directoryPatch(next), "push");
   }
   // A cold return may have lost the query cache, or SSR may have stopped at its budget.
   useEffect(() => {
@@ -84,6 +86,6 @@ export function useDirectoryView() {
     query,
     pages,
     more,
-    hasMore: loaded > depth || hasNextPage,
+    hasMore: !query.isPlaceholderData && (loaded > depth || hasNextPage),
   };
 }

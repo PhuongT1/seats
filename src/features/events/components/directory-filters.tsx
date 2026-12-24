@@ -1,11 +1,6 @@
-import { ArrowDownWideNarrow, Search } from "lucide-react";
-import {
-  PERIOD,
-  SORT,
-  DEFAULT_FILTER,
-  EVENT_LIMITS,
-  DATE_RANGE,
-} from "@/constants/events";
+import { EventSearch } from "./event-search";
+import { ArrowDownWideNarrow, FilterX } from "lucide-react";
+import { PERIOD, SORT, DEFAULT_FILTER, DATE_RANGE } from "@/constants/events";
 import type { DirectoryFilter } from "../paging";
 
 type Props = DirectoryFilter & {
@@ -20,35 +15,7 @@ export function DirectoryFilters({
 }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-      <form
-        key={q ?? ""}
-        role="search"
-        className="flex w-full min-w-0 items-center rounded-full border bg-white pl-4 pr-1 focus-within:ring-2 focus-within:ring-orange-400 md:mr-auto md:w-auto md:flex-1 md:max-w-sm"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const input = event.currentTarget.elements.namedItem(
-            "q",
-          ) as HTMLInputElement;
-          input.value = input.value.trim();
-          update({ q: input.value || undefined });
-        }}
-      >
-        <input
-          type="search"
-          name="q"
-          aria-label="Search events"
-          placeholder="Search by event title"
-          defaultValue={q}
-          maxLength={EVENT_LIMITS.title}
-          className="h-11 min-w-0 flex-1 outline-none text-base"
-        />
-        <button
-          aria-label="Search"
-          className="rounded-full p-2.5 hover:bg-stone-100"
-        >
-          <Search size={18} />
-        </button>
-      </form>
+      <EventSearch value={q ?? ""} onSearch={(term) => update({ q: term })} />
       <div className="flex rounded-full bg-[#eeefea] p-1">
         {Object.values(PERIOD).map((tab) => (
           <button
@@ -103,10 +70,11 @@ export function DirectoryFilters({
       </select>
       {(q || days) && (
         <button
-          className="px-2 py-2 text-sm font-semibold underline"
+          type="button"
+          className="inline-flex items-center gap-1.5 px-2 py-2 text-sm font-semibold hover:underline"
           onClick={() => update({ q: undefined, days: undefined })}
         >
-          Clear filters
+          <FilterX size={16} aria-hidden /> Clear filters
         </button>
       )}
     </div>

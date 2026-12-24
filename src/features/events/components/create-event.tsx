@@ -43,9 +43,9 @@ function EventForm({ close }: { close: () => void }) {
   const mutation = useCreateEvent(close);
   const busy = isSubmitting || mutation.isPending || mutation.isSuccess;
   const error = mutation.error ? errorText(mutation.error) : "";
-  const submit = handleSubmit((values) =>
-    mutation.mutate({ ...values, cover }),
-  );
+  const submit = handleSubmit((values) => {
+    if (!busy) mutation.mutate({ ...values, cover });
+  });
   return (
     <Modal title="Create event" close={close} busy={busy}>
       <form
@@ -113,9 +113,19 @@ function EventForm({ close }: { close: () => void }) {
             {error}
           </p>
         )}
-        <PendingButton type="submit" pending={busy} pendingText="Creating…">
-          Create event
-        </PendingButton>
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            onClick={close}
+          >
+            Cancel
+          </Button>
+          <PendingButton type="submit" pending={busy} pendingText="Creating…">
+            Create event
+          </PendingButton>
+        </div>
       </form>
     </Modal>
   );

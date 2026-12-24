@@ -34,7 +34,7 @@
   }
   button:disabled {
     opacity: 0.55;
-    cursor: wait;
+    cursor: not-allowed;
   }
   :focus-visible {
     outline: 3px solid #fb7757;
@@ -50,6 +50,11 @@
     text-wrap: balance;
   }
 }
+button[aria-busy="true"] {cursor:wait;}
+@keyframes enter-page {from {opacity:.8;transform:translateY(3px)}}
+.page-entry {animation:enter-page 160ms ease-out;}
+button svg,a svg {transition:transform 160ms ease-out}
+@media(hover:hover){button:enabled:hover svg:not(.animate-spin), a:hover svg {transform:scale(1.06)}}
 @keyframes reveal-card {
   from {
     opacity: 0;

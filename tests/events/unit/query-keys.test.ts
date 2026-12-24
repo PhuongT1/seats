@@ -54,3 +54,29 @@ it("ignores duplicate history writes and separates search keys from infinite dep
     rosterView(new URLSearchParams("tab=waitlist&page=2&otherPage=3")).pages,
   ).toEqual({ waitlist: 2, attendees: 3, personal: 1 });
 });
+
+import { patchedUrl } from "@/lib/url-state";
+import { countedPage, countedPageSchema } from "@/lib/http/page-meta";
+it("preserves hashes and external keys without leaving separators or duplicate parameters", () => {
+  const home = "https://example.test/";
+  expect(patchedUrl(home + "?q=x#top", { q: null })?.href).toBe(home + "#top");
+  expect(patchedUrl(home + "?", {})?.href).toBe(home);
+  expect(patchedUrl(home + "?ref=mail&q=x&q=x", { q: "x" })?.href).toBe(
+    home + "?ref=mail&q=x",
+  );
+  expect(patchedUrl(home + "?q=c%2B%2B", { q: "c++" })).toBeNull();
+});
+it("checks counted pagination at the empty and partial last page boundaries", () => {
+  expect(countedPage(1, 4, 0)).toEqual({
+    page: 1,
+    limit: 4,
+    total: 0,
+    totalPages: 1,
+    nextPage: null,
+  });
+  const last = countedPage(2, 4, 5);
+  expect(countedPageSchema.parse(last).nextPage).toBeNull();
+  expect(countedPageSchema.safeParse({ ...last, nextPage: 3 }).success).toBe(
+    false,
+  );
+});

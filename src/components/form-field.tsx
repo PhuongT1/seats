@@ -11,7 +11,7 @@ export function FormField({ label, error, ...props }: Props) {
         id={id}
         aria-invalid={!!error}
         aria-describedby={error ? id + "-error" : undefined}
-        className="aria-invalid:border-red-600"
+        className="aria-invalid:border-red-600 aria-invalid:bg-red-50/40 aria-invalid:focus-visible:ring-red-500"
       />
       {error && (
         <span id={id + "-error"} role="alert" className="text-sm text-red-700">

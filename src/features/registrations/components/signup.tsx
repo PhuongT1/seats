@@ -7,7 +7,13 @@ import { Pager } from "@/components/pager";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registrationSchema } from "../registration.schema";
-import { ArrowRight, LockKeyhole, Ticket } from "lucide-react";
+import {
+  ArrowRight,
+  LockKeyhole,
+  Ticket,
+  CircleX,
+  RotateCcw,
+} from "lucide-react";
 import { useState } from "react";
 import { Modal } from "@/components/modal";
 import { EventCapacity } from "@/features/events/components/event-capacity";
@@ -37,8 +43,9 @@ export function Signup({
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm({
+    defaultValues: { name: "", email: "" },
     resolver: zodResolver(registrationSchema),
     mode: "onSubmit",
     reValidateMode: "onChange",
@@ -99,17 +106,34 @@ export function Signup({
                 required
               />
               <PendingButton
+                type="submit"
                 pending={pending === ACTION.JOIN}
                 pendingText={left ? "Reserving…" : "Joining…"}
-                disabled={busy}
+                disabled={busy || isSubmitting}
                 size="lg"
               >
                 {left ? "Reserve my seat" : "Join waitlist"}
                 <ArrowRight size={18} />
               </PendingButton>
+              <button
+                type="button"
+                disabled={
+                  busy ||
+                  isSubmitting ||
+                  (!isDirty && !Object.keys(errors).length)
+                }
+                className="inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-stone-600 hover:text-black"
+                onClick={() => {
+                  reset();
+                  clearError();
+                }}
+              >
+                <RotateCcw size={15} aria-hidden />
+                Clear form
+              </button>
               <small className="flex items-center gap-2 text-xs text-stone-600">
                 <LockKeyhole size={15} className="shrink-0" />
-                Email stays private. Cancel in this browser.
+                Email stays private. Cancel from this browser.
               </small>
             </form>
           )}
@@ -135,6 +159,9 @@ export function Signup({
           </p>
         )}
       </div>
+      {!state.staleAfterWrite && mine.length > 0 && (
+        <h3 className="mt-6 font-bold">Your registrations</h3>
+      )}
       {!state.staleAfterWrite &&
         mine.map((g) => (
           <div
@@ -152,13 +179,15 @@ export function Signup({
             </div>
             {!closed && (
               <button
-                className="text-sm font-semibold text-red-700"
+                type="button"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-red-200 px-3 text-sm font-semibold text-red-700 hover:bg-red-50"
                 disabled={busy}
                 onClick={() => {
                   clearError();
                   select(g);
                 }}
               >
+                <CircleX size={15} aria-hidden />
                 Cancel registration
               </button>
             )}
@@ -206,7 +235,8 @@ export function Signup({
             <PendingButton
               pending={pending === ACTION.CANCEL}
               pendingText="Canceling…"
-              disabled={closed}
+              type="button"
+              disabled={closed || busy}
               variant="destructive"
               onClick={async () => {
                 if (await mutate({ guest: selected })) select(null);

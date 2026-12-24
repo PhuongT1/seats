@@ -47,9 +47,10 @@ test("opaque create dialog, invalid date, pending and successful create", async 
   await capture(page, "create-error");
   await dialog.getByLabel(/Date and time/).fill("2099-12-12T10:00");
   const resume = await hold(page, "**/api/events");
-  await submit.click();
+  await dialog.getByLabel("Event title").press("Enter");
   try {
     await pending(page, "Creating…");
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
     await expect(dialog.getByLabel("Event title")).toBeDisabled();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeVisible();
@@ -151,7 +152,10 @@ test("server hydration avoids duplicate API reads and an empty archive is recove
         json: {
           success: true,
           code: "EVENTS_LISTED",
-          data: { items: [], page: 1, limit: 4, nextPage: null },
+          data: {
+            items: [],
+            pagination: { page: 1, limit: 4, nextPage: null },
+          },
         },
       }),
     { times: 1 },

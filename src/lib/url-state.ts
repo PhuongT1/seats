@@ -25,14 +25,20 @@ export function patchParams(source: URLSearchParams, patch: Patch) {
   }
   return next.toString() === source.toString() ? null : next;
 }
+// URL.search removes the separator when the last parameter disappears.
+export function patchedUrl(href: string, patch: Patch) {
+  const url = new URL(href);
+  const next = patchParams(url.searchParams, patch);
+  if (!next && !url.href.split("#")[0].endsWith("?")) return null;
+  url.search = (next ?? url.searchParams).toString();
+  return url.href === href ? null : url;
+}
 export function writeParams(
   patch: Patch,
   mode: "push" | "replace" = "replace",
 ) {
-  const url = new URL(window.location.href);
-  const next = patchParams(url.searchParams, patch);
-  if (!next) return;
-  url.search = next.toString();
+  const url = patchedUrl(window.location.href, patch);
+  if (!url) return;
   if (mode === "push") window.history.pushState(null, "", url);
   else window.history.replaceState(null, "", url);
 }

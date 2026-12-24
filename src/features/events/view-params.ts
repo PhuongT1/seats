@@ -1,4 +1,5 @@
 import {
+  DEFAULT_FILTER,
   PERIOD,
   SORT,
   DATE_RANGE,
@@ -20,6 +21,15 @@ export function directoryView(params: ParamsReader) {
     days,
   };
   return { filter, depth: pageNumber(params.get("page")) };
+}
+export function directoryPatch(filter: DirectoryFilter, depth = 1) {
+  return {
+    q: filter.q,
+    days: filter.days,
+    period: filter.period === DEFAULT_FILTER.period ? null : filter.period,
+    sort: filter.sort === DEFAULT_FILTER.sort ? null : filter.sort,
+    page: depth === 1 ? null : depth,
+  };
 }
 export function rosterView(params: ParamsReader) {
   const waiting = params.get("tab") === ROSTER_TAB.WAITLIST;

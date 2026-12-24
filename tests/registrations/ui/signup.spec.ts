@@ -284,3 +284,33 @@ test("roster failure is recoverable without showing a false empty list", async (
   await expect(roster.getByRole("listitem")).toHaveCount(2);
   await expect(roster.getByText("Roster unavailable.")).toHaveCount(0);
 });
+
+test("Enter validates, Clear form only discards input, Enter submits a valid booking once", async ({
+  page,
+}) => {
+  await oneSeat(page);
+  let writes = 0;
+  page.on("request", (req) => {
+    if (req.method() === "POST" && req.url().endsWith("/registrations"))
+      writes++;
+  });
+  const clear = page.getByRole("button", { name: "Clear form" });
+  await expect(clear).toBeDisabled();
+  const email = page.getByLabel("Email address");
+  await email.fill("invalid");
+  await email.press("Enter");
+  await expect(page.getByText("Enter your name")).toBeVisible();
+  await clear.click();
+  await expect(email).toHaveValue("");
+  await expect(clear).toBeDisabled();
+  await expect(page.locator("aside [role=alert]")).toHaveCount(0);
+  expect(writes).toBe(0);
+  await fill(page, "River");
+  await email.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Cancel registration" }),
+  ).toBeVisible();
+  await expect(clear).toBeDisabled();
+  expect(writes).toBe(1);
+  await capture(page, "booking-actions");
+});

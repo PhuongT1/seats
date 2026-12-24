@@ -32,3 +32,8 @@ Read the relevant route, schema, feature hook, service, store and nearest test b
 - Commit a search on submit. Compare normalized values before changing history. Push once per distinct search or filter change and reset list depth. Replace the current entry for appended pages and roster pagination. Avoid history writes during render.
 - Store infinite depth in the URL and use pageParam for requests. Never add depth to the infinite query key. Cache results by effective filters. Keep the current cards visible while appending placeholders.
 - Test Back, Forward, reload and navigating away while another batch is in flight. A late response must never undo navigation. Assert the visible items and scroll position in addition to the URL.
+
+- Keep list metadata under data.pagination using the shared page-meta builders and schemas. Distinguish event totals from filtered counts. Update clients, smoke checks and contract tests in the same change.
+- Use patchedUrl for history changes. Cover Enter, clearing the last parameter, Back, reload, repeated searches and retained results under a delayed response. Do not enable actions on stale search cards.
+- Keep draft reset local. Confirm destructive actions against the specific registration and enforce ownership on the server. Test keyboard submission and busy controls.
+- Generate canonical links only from SITE_URL and public paths. Keep query state, private rows and ownership data out of metadata.

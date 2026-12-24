@@ -100,7 +100,13 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 
 ### Lists and validation
 
-**Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Newest sends `sortBy=id&order=desc`. Soonest sends `sortBy=startsAt&order=asc` and breaks ties by ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The UI requests four cards per page. The API accepts a limit from 1 to 50. Choose **Load more** for the second page. Further pages load on scroll or by button. On a fresh database you should see 4, then 8, then all 9 upcoming events. The button disappears once the server returns a null nextPage. React Query Devtools is available in the development footer. React Query keeps the loaded pages together under the active search, date range, period and sort.
+**Search and navigation.** Press Enter or use the search icon to apply a trimmed title. Try `/?q=Clay`, reload, then clear the search. The address keeps other filters and drops the question mark when no parameters remain. Back restores prior searches. Repeating a search does not create a history entry. During a title change the previous cards remain visible but inactive while the new results load.
+
+**Forms.** Enter submits the active form. Clear form discards a draft locally. Cancel registration requires confirmation and only applies to an existing booking owned by this browser before the event starts. Pending submissions lock conflicting actions.
+
+**Search engines.** Local runs need no configuration. For public hosting, set `SITE_URL` to the trusted public origin before building and at runtime. Event metadata uses the event title and a canonical URL without roster parameters. Filtered directory requests and runs without a public origin use noindex.
+
+**Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Newest sends `sortBy=id&order=desc`. Soonest sends `sortBy=startsAt&order=asc` and breaks ties by ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The UI requests four cards per page. The API accepts a limit from 1 to 50. Choose **Load more** for the second page. Further pages load on scroll or by button. On a fresh database you should see 4, then 8, then all 9 upcoming events. The button disappears once the server returns a null `pagination.nextPage`. React Query Devtools is available in the development footer. React Query keeps the loaded pages together under the active search, date range, period and sort.
 
 **Finding an event.** Enter a title or part of one and press Enter or the magnifier. Choose a rolling 7- or 30-day window for upcoming or past events. Filters apply before pagination. Clear filters removes the title and time window while keeping the selected period and sort.
 
@@ -121,9 +127,9 @@ The five event endpoints and local inspector endpoint return `{ success: true, c
 | Method and path | Result |
 | --- | --- |
 | GET /api/database/rows?event=2&page=1 | Local embedded development only, four registration rows by default |
-| GET /api/events | items, page, limit and nextPage. Defaults to page 1 and limit 4 |
+| GET /api/events | items and pagination (page, limit, nextPage). Defaults to page 1 and limit 4 |
 | POST /api/events | Create from title, startsAt (UTC ISO string), capacity and optional cover (0–5) |
-| GET /api/events/:id | Event, totals and one roster page by tab |
+| GET /api/events/:id | Event, total registrations, selected tab, guests and pagination |
 | POST /api/events/:id/registrations | Register a name and email, returning registrationId and position |
 | DELETE /api/events/:id/registrations/:registrationId | Cancel using the registering browser's cookie and return promoted (id and name, or null) |
 
@@ -155,4 +161,4 @@ I used Codex for implementation, tests and documentation. Three decisions change
 
 **What was checked.** I compared the proposed submission with the original PDF, especially the distinction between AI-generated changes and personal review. The automated and Chrome checks above were run by Codex. During the prototype, server tests passed despite a broken browser script. Opening the actual page exposed the error. The revised app was also checked through Chrome after the production build.
 
-**Time.** The first implementation and checks took roughly 70 minutes. The original review spanned roughly three hours including revisions. A follow-up added title search, date ranges and navigation restoration beyond that window. This is elapsed time, including gaps. I did not track active minutes separately.
+**Time.** The first implementation and checks took roughly 70 minutes. The original review spanned roughly three hours including revisions. A follow-up added title search, date ranges and navigation restoration beyond that window. Further revisions covered pagination contracts, forms, metadata and browser checks. This is elapsed time, including gaps. I did not track active minutes separately.

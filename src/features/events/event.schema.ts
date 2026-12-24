@@ -5,6 +5,7 @@ export const eventSchema = z.strictObject({
     .string()
     .trim()
     .min(1, "Enter an event title")
+    .regex(/^[^\p{Cc}]+$/u, "Use a single line of text.")
     .max(EVENT_LIMITS.title),
   startsAt: z.iso
     .datetime()

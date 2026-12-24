@@ -51,7 +51,20 @@ export function Directory() {
         />
       </div>
       {query.isPending && <CardSkeletons />}
-      <div className="event-grid">
+      {query.isPlaceholderData && (
+        <div
+          role="status"
+          aria-label="Loading events"
+          className="relative -mt-3 mb-2 h-1"
+        >
+          <span className="absolute inset-0 h-1 w-full rounded-full bg-orange-400 motion-safe:animate-pulse" />
+        </div>
+      )}
+      <div
+        aria-busy={query.isPlaceholderData}
+        inert={query.isPlaceholderData}
+        className="event-grid transition-opacity aria-busy:opacity-50"
+      >
         {visible.map((event) => (
           <EventCard
             key={event.id}
@@ -96,7 +109,7 @@ export function Directory() {
           </PendingButton>
         </div>
       )}
-      {query.isSuccess && !visible.length && (
+      {query.isSuccess && !query.isPlaceholderData && !visible.length && (
         <div className="panel grid justify-items-center gap-3 py-20">
           <CalendarDays size={36} />
           <h2 className="heading">
