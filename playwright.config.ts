@@ -2,7 +2,8 @@ import { defineConfig } from "@playwright/test";
 const port = 39625;
 const baseURL = "http://127.0.0.1:" + port;
 export default defineConfig({
-  testDir: "./tests/ui",
+  testDir: "./tests",
+  testMatch: "**/ui/**/*.spec.ts",
   timeout: 45000,
   workers: 1,
   expect: { timeout: 8000 },

@@ -1,4 +1,4 @@
-import { SUCCESS } from "@/lib/http/contract";
+import { SUCCESS } from "@/constants/http";
 import { parseParams } from "@/features/events/paging";
 import { owner } from "@/lib/session/browser";
 import { getEvent } from "@/features/events/server/event.service";

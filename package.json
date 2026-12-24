@@ -14,8 +14,8 @@
     "test": "node scripts/local.mjs test",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write src tests scripts prisma/seed.ts",
-    "test:unit": "vitest run tests/unit",
-    "test:integration": "node scripts/local.mjs test tests/integration",
+    "test:unit": "vitest run /unit/",
+    "test:integration": "node scripts/local.mjs test /integration/",
     "test:ui": "playwright test",
     "lint": "eslint src tests scripts prisma/seed.ts --max-warnings=0",
     "check": "npm test && npm run lint && npm run typecheck && npm run build"

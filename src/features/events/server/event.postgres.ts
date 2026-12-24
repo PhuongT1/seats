@@ -1,5 +1,6 @@
+import { PAGE_SIZE } from "@/constants/pagination";
 import { db } from "@/lib/db";
-import { PERIOD, SORT, DIRECTORY_SIZE } from "../event.constants";
+import { PERIOD, SORT } from "@/constants/events";
 import type { RosterPages } from "../paging";
 import type { EventStore } from "./event.store";
 import { readRoster } from "./roster";
@@ -15,7 +16,7 @@ export const eventStore: EventStore = {
           ? [{ id: "desc" }]
           : [{ startsAt: "asc" }, { id: "asc" }],
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      take: DIRECTORY_SIZE + 1,
+      take: PAGE_SIZE.directory + 1,
       select: {
         id: true,
         title: true,
@@ -26,7 +27,7 @@ export const eventStore: EventStore = {
       },
     });
     const items = events
-      .slice(0, DIRECTORY_SIZE)
+      .slice(0, PAGE_SIZE.directory)
       .map(({ startsAt, _count, ...event }) => ({
         ...event,
         startsAt: startsAt.toISOString(),
@@ -35,7 +36,7 @@ export const eventStore: EventStore = {
     return {
       items,
       nextCursor:
-        events.length > DIRECTORY_SIZE ? items[items.length - 1].id : null,
+        events.length > PAGE_SIZE.directory ? items[items.length - 1].id : null,
     };
   },
   create: (data) => db.event.create({ data, select: { id: true } }),

@@ -1,4 +1,4 @@
-import { COVERS, EVENT_LIMITS } from "./event.constants";
+import { COVERS, EVENT_LIMITS } from "@/constants/events";
 import { z } from "zod";
 export const eventSchema = z.strictObject({
   title: z

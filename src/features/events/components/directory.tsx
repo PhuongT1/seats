@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { CalendarDays, ArrowDownWideNarrow } from "lucide-react";
 import { PendingButton } from "@/components/pending-button";
-import { PERIOD, SORT, DEFAULT_FILTER } from "../event.constants";
+import { PERIOD, SORT, DEFAULT_FILTER } from "@/constants/events";
 import type { DirectoryFilter } from "../paging";
 import { useDirectory } from "../use-directory";
 import { EventCard } from "./event-card";

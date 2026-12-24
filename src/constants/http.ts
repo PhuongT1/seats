@@ -49,8 +49,7 @@ export type ApiFailure = {
   message: string;
   fields?: Record<string, string>;
 };
-export const MAX_BODY_BYTES = 4096;
-export const API_TIMEOUT_MS = 15000;
+export const HTTP_LIMITS = { maxBodyBytes: 4096, timeoutMs: 15000 } as const;
 
 // The status maps are the single source of truth for wire code names.
 function codeNames<T extends object>(map: T) {

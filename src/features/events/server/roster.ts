@@ -1,6 +1,6 @@
+import { PAGE_SIZE } from "@/constants/pagination";
 import type { Prisma } from "@prisma/client";
 import { waitlistPosition } from "../../registrations/domain/queue";
-import { PERSONAL_SIZE, ROSTER_SIZE } from "../event.constants";
 import { pageStart, type RosterPages } from "../paging";
 
 export async function readRoster(
@@ -16,9 +16,9 @@ export async function readRoster(
   const personalTotal = owner
     ? await tx.registration.count({ where: { eventId, ownerHash: owner } })
     : 0;
-  const first = pageStart(confirmed, pages.attendees, ROSTER_SIZE);
-  const second = pageStart(waiting, pages.waitlist, ROSTER_SIZE);
-  const own = pageStart(personalTotal, pages.personal, PERSONAL_SIZE);
+  const first = pageStart(confirmed, pages.attendees, PAGE_SIZE.roster);
+  const second = pageStart(waiting, pages.waitlist, PAGE_SIZE.roster);
+  const own = pageStart(personalTotal, pages.personal, PAGE_SIZE.personal);
   async function section(skip: number, take: number) {
     if (!take) return [];
     const rows = await tx.registration.findMany({
@@ -37,11 +37,11 @@ export async function readRoster(
   }
   const attendees = await section(
     first,
-    Math.min(ROSTER_SIZE, confirmed - first),
+    Math.min(PAGE_SIZE.roster, confirmed - first),
   );
   const queue = await section(
     confirmed + second,
-    Math.min(ROSTER_SIZE, waiting - second),
+    Math.min(PAGE_SIZE.roster, waiting - second),
   );
   // Rank before filtering by owner. A guest outside the visible page can still cancel.
   const ownRows = personalTotal
@@ -49,7 +49,7 @@ export async function readRoster(
  SELECT id,name,ordinal FROM (
  SELECT id,name,"ownerHash", (row_number() OVER (ORDER BY id))::int AS ordinal
  FROM "Registration" WHERE "eventId" = ${eventId}
- ) ranked WHERE "ownerHash" = ${owner} ORDER BY id LIMIT ${PERSONAL_SIZE} OFFSET ${own}`
+ ) ranked WHERE "ownerHash" = ${owner} ORDER BY id LIMIT ${PAGE_SIZE.personal} OFFSET ${own}`
     : [];
   return {
     total,
@@ -62,9 +62,9 @@ export async function readRoster(
       position: waitlistPosition(ordinal - 1, capacity),
     })),
     pages: {
-      attendees: first / ROSTER_SIZE + 1,
-      waitlist: second / ROSTER_SIZE + 1,
-      personal: own / PERSONAL_SIZE + 1,
+      attendees: first / PAGE_SIZE.roster + 1,
+      waitlist: second / PAGE_SIZE.roster + 1,
+      personal: own / PAGE_SIZE.personal + 1,
     },
   };
 }

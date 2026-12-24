@@ -1,18 +1,18 @@
 import { RequestError } from "./request-error";
-import { type METHOD, CLIENT_ERROR } from "@/lib/http/contract";
+import { type METHOD, CLIENT_ERROR } from "@/constants/http";
 import axios from "axios";
 import { z } from "zod";
 import {
-  API_TIMEOUT_MS,
+  HTTP_LIMITS,
   failures,
   successStatus,
   type FailureCode,
   type SuccessCode,
-} from "./contract";
+} from "@/constants/http";
 
 const transport = axios.create({
   baseURL: "/api",
-  timeout: API_TIMEOUT_MS,
+  timeout: HTTP_LIMITS.timeoutMs,
   headers: { Accept: "application/json" },
   validateStatus: () => true,
   allowAbsoluteUrls: false,

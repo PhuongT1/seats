@@ -1,4 +1,4 @@
-import { SUCCESS, FAILURE } from "@/lib/http/contract";
+import { SUCCESS, FAILURE } from "@/constants/http";
 import { owner } from "@/lib/session/browser";
 import { AppError } from "@/lib/app-error";
 import { cancel } from "@/features/registrations/server/registration.service";

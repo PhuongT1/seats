@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createEvent } from "@/services/events";
 import { eventKeys } from "./event.queries";
-import { eventPath } from "./event.constants";
+import { PATHS } from "@/constants/events";
 
 export function useCreateEvent(close: () => void) {
   const client = useQueryClient();
@@ -12,7 +12,7 @@ export function useCreateEvent(close: () => void) {
     mutationFn: createEvent,
     onSuccess: ({ id }) => {
       void client.invalidateQueries({ queryKey: eventKeys.directoryRoot });
-      router.push(eventPath(id));
+      router.push(PATHS.event(id));
       close();
     },
   });

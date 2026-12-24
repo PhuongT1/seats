@@ -1,4 +1,4 @@
-import { FAILURE } from "@/lib/http/contract";
+import { FAILURE } from "@/constants/http";
 import { owner } from "@/lib/session/browser";
 import { AppError } from "@/lib/app-error";
 import { notFound } from "next/navigation";

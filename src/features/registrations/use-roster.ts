@@ -1,3 +1,4 @@
+import { FIRST_PAGES } from "@/constants/pagination";
 import {
   useQuery,
   keepPreviousData,
@@ -5,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 import { readEvent } from "@/services/events";
-import { FIRST_PAGES, REFRESH_MS } from "../events/event.constants";
+import { REFRESH_MS } from "@/constants/events";
 import { eventKeys } from "../events/event.queries";
 import type { RosterPages } from "../events/paging";
 

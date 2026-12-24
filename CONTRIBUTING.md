@@ -13,7 +13,8 @@ Use the smallest set of files that owns the behavior. For example, follow [regis
 | features/&lt;feature&gt;/domain/ | Pure rules such as waitlistPosition. No framework, network or database imports. |
 | features/&lt;feature&gt;/server/*.service.ts | Compose services against EventStore or WithQueue. Keep queue decisions in registration.workflow.ts. |
 | features/&lt;feature&gt;/server/*.postgres.ts | Own Prisma access, transaction scope and database locking. |
-| features/&lt;feature&gt;/*.schema.ts, *.types.ts, *.constants.ts | Keep wire validation, type contracts and named limits with their owner. Infer inputs from schemas. |
+| features/&lt;feature&gt;/*.schema.ts, *.types.ts | Keep wire validation, type contracts and named limits with their owner. Infer inputs from schemas. |
+| constants/ | Group limits, paths, HTTP codes and paging defaults in typed objects. |
 | services/*.ts | Declare relative paths, methods, expected codes and Zod result schemas. Call request from lib/http/client. |
 | features/&lt;feature&gt;/components/ and use-*.ts | Render the workflow and coordinate async state. |
 | components/ui and components | Keep generic controls in ui and shared interactions such as Modal and PendingButton in components. |
@@ -48,9 +49,15 @@ For interactive changes stop the local Next dev process in that checkout, instal
 
 ## Reviewing an API change
 
-1. Define the status and message in lib/http/contract.ts. Use SUCCESS, FAILURE and METHOD in production code. Keep wire literals in contract tests to detect accidental renaming.
+1. Define the status and message in constants/http.ts. Use SUCCESS, FAILURE and METHOD in production code. Keep wire literals in contract tests to detect accidental renaming.
 2. Add the request to [services](src/services) and import it from a feature hook. Components consume hooks. Use useMutation for every write. Cancel obsolete reads before a write, invalidate the relevant cache keys after success and keep a failed read distinct from a failed write.
 3. Use PERIOD, SORT, DEFAULT_FILTER and FIRST_PAGES for directory and roster defaults. Test cache keys when adding a filter or a page dimension. Use [server prefetch](src/features/events/server/prefetch.ts) for the initial data and avoid serializing private fields.
 4. Test queue policy with a stub LockedQueue. Test transaction boundaries and ownership with the PostgreSQL adapter. ESLint restricts direct imports of the transport, service modules and Prisma.
 
 Implementation references include [TanStack SSR](https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr) and [mutation invalidation](https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations).
+
+## Test ownership
+
+Use `tests/<feature>/unit`, `tests/<feature>/integration` and `tests/<feature>/ui`. Put shared browser helpers in `tests/support` and HTTP contract checks in `tests/http`. Keep setup local to the scenario. Each spec must run on its own against fresh fixtures.
+
+Run `npm test -- tests/registrations` for a single feature with its temporary database or `npm run test:ui -- tests/database` for browser checks. Run `npm run test:unit` or `npm run test:integration` to select a test level across features.

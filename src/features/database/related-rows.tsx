@@ -1,6 +1,6 @@
 import { EventPicker } from "./event-picker";
 import { ArrowUpRight } from "lucide-react";
-import { eventPath } from "@/features/events/event.constants";
+import { PATHS } from "@/constants/events";
 import Link from "next/link";
 import type { Snapshot } from "./inspector";
 export function RelatedRows({
@@ -47,7 +47,7 @@ export function RelatedRows({
               UTC
             </div>
             <Link
-              href={eventPath(selected.id)}
+              href={PATHS.event(selected.id)}
               className="flex items-center gap-1 font-semibold"
             >
               Open event <ArrowUpRight size={16} />

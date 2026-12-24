@@ -13,6 +13,6 @@ Use the [quick start](../README.md#run) and a fresh local database. These checks
 | Registration | Create a one-seat event and submit a name and email. The first result is confirmed. |
 | Waitlist | Use a different email in a private window. Check position one. Add another registration and check position two. |
 | Cancellation and promotion | Cancel the confirmed seat in its original browser. The first waiting guest becomes confirmed, the second moves to position one. |
-| Edge cases | [Integration tests](../tests/integration) exercise simultaneous writes, duplicates, cancellation ownership, gaps and paging. [UI tests](../tests/ui) cover delayed writes and recovery. |
+| Edge cases | [Feature integration tests](../tests/registrations/integration) exercise simultaneous writes, duplicates, cancellation ownership, gaps and paging. [UI tests](../tests/events/ui) cover delayed writes and recovery. |
 | Optional enhancement | Cover selection helps distinguish events. The database inspector is a local developer tool and is unavailable in production. |
 | Handoff | The repository includes migrations, seed data, source, tests, written responses, setup, assumptions, trade-offs, limitations, time estimate and AI notes. |

@@ -1,9 +1,9 @@
+import { PAGE_SIZE } from "@/constants/pagination";
 import { PendingButton } from "@/components/pending-button";
-import { ACTION, GUEST_LIMITS } from "../registration.constants";
+import { ACTION, GUEST_LIMITS } from "@/constants/registrations";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/form-field";
 import { Pager } from "@/components/pager";
-import { PERSONAL_SIZE } from "@/features/events/event.constants";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registrationSchema } from "../registration.schema";
@@ -169,7 +169,7 @@ export function Signup({
           label="your registrations"
           page={event.pages.personal}
           total={event.personalTotal}
-          size={PERSONAL_SIZE}
+          size={PAGE_SIZE.personal}
           busy={busy}
           onPage={(page) => state.go("personal", page)}
         />

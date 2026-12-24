@@ -1,7 +1,8 @@
+import { FIRST_PAGES } from "@/constants/pagination";
 import { QueryClient, dehydrate, type QueryKey } from "@tanstack/react-query";
 import { listEvents, getEvent } from "./event.service";
 import { eventKeys, directoryOptions } from "../event.queries";
-import { DEFAULT_FILTER, FIRST_PAGES } from "../event.constants";
+import { DEFAULT_FILTER } from "@/constants/events";
 
 // Prefetch records failures in the cache. Propagate them to Next's error/404 boundary.
 function snapshot(client: QueryClient, key: QueryKey) {

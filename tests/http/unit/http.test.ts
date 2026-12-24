@@ -1,7 +1,7 @@
 import { it, expect, vi } from "vitest";
 import { body, respond } from "@/lib/http/server";
 import { AppError } from "@/lib/app-error";
-import { failures } from "@/lib/http/contract";
+import { failures } from "@/constants/http";
 
 it.each([
   ["{", "application/json", "INVALID_JSON", 400],

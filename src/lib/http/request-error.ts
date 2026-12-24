@@ -1,4 +1,4 @@
-import type { CLIENT_ERROR, FailureCode } from "./contract";
+import type { CLIENT_ERROR, FailureCode } from "@/constants/http";
 type ClientCode =
   FailureCode | (typeof CLIENT_ERROR)[keyof typeof CLIENT_ERROR];
 export class RequestError extends Error {

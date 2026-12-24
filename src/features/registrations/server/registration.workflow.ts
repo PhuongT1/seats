@@ -1,5 +1,5 @@
 import { AppError } from "@/lib/app-error";
-import { FAILURE } from "@/lib/http/contract";
+import { FAILURE } from "@/constants/http";
 import { registrationSchema, type SignupInput } from "../registration.schema";
 import type { SignupResult, CancellationResult } from "../registration.types";
 import { waitlistPosition } from "../domain/queue";

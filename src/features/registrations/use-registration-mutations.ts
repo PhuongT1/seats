@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { eventKeys } from "../events/event.queries";
 import { joinEvent, cancelRegistration } from "@/services/registrations";
 import type { SignupInput } from "./registration.schema";
-import { ACTION } from "./registration.constants";
+import { ACTION } from "@/constants/registrations";
 
 export function useRegistrationMutations(id: number) {
   const client = useQueryClient();

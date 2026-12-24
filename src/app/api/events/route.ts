@@ -1,4 +1,4 @@
-import { SUCCESS } from "@/lib/http/contract";
+import { SUCCESS } from "@/constants/http";
 import {
   createEvent,
   listEvents,

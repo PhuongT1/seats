@@ -1,6 +1,6 @@
 import type { DirectoryFilter, RosterPages } from "./paging";
 import type { DirectoryPage } from "./event.types";
-import { PERIOD, SORT } from "./event.constants";
+import { PERIOD, SORT } from "@/constants/events";
 
 const directoryRoot = ["directory"] as const;
 const rosterRoot = (id: number) => ["roster", id] as const;

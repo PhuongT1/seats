@@ -1,4 +1,5 @@
-import { PERIOD, SORT, DEFAULT_FILTER, FIRST_PAGES } from "./event.constants";
+import { FIRST_PAGES } from "@/constants/pagination";
+import { PERIOD, SORT, DEFAULT_FILTER } from "@/constants/events";
 import { z } from "zod";
 const positive = z
   .string()

@@ -1,14 +1,14 @@
-import { FAILURE } from "@/lib/http/contract";
+import { FAILURE } from "@/constants/http";
 import { ZodError } from "zod";
 import { AppError } from "../app-error";
 import {
   successStatus,
   failures,
-  MAX_BODY_BYTES,
+  HTTP_LIMITS,
   type SuccessCode,
   type ApiFailure,
   type ApiSuccess,
-} from "./contract";
+} from "@/constants/http";
 export type Context<T extends { id: string } = { id: string }> = {
   params: Promise<T>;
 };
@@ -30,7 +30,7 @@ export async function body(request: Request) {
   checkOrigin(request);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
     throw new AppError(FAILURE.JSON_REQUIRED);
-  if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES)
+  if (Number(request.headers.get("content-length")) > HTTP_LIMITS.maxBodyBytes)
     throw new AppError(FAILURE.BODY_TOO_LARGE);
   const reader = request.body?.getReader();
   if (!reader) throw new AppError(FAILURE.INVALID_JSON);
@@ -41,7 +41,7 @@ export async function body(request: Request) {
     const { value, done } = await reader.read();
     if (done) break;
     bytes += value.byteLength;
-    if (bytes > MAX_BODY_BYTES) {
+    if (bytes > HTTP_LIMITS.maxBodyBytes) {
       await reader.cancel();
       throw new AppError(FAILURE.BODY_TOO_LARGE);
     }

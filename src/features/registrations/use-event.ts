@@ -1,12 +1,12 @@
 "use client";
-import { FAILURE } from "@/lib/http/contract";
+import { FAILURE } from "@/constants/http";
 import { useEffect, useRef, useState } from "react";
 import { useRegistrationMutations } from "./use-registration-mutations";
 import type { EventView, Guest } from "../events/event.types";
 import { errorText, RequestError } from "@/lib/http/request-error";
 
 import type { useRoster } from "./use-roster";
-import { ACTION } from "./registration.constants";
+import { ACTION } from "@/constants/registrations";
 import type { SignupInput } from "./registration.schema";
 
 export function useEvent(

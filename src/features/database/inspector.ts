@@ -1,7 +1,8 @@
+import { PAGE_SIZE } from "@/constants/pagination";
 import { db } from "../../lib/db";
 import { waitlistPosition } from "../registrations/domain/queue";
 
-import { pageWindow, INSPECTOR_PAGE_SIZE } from "./query";
+import { pageWindow } from "./query";
 
 // The inspector only reads application tables. Never expose connection details,
 // emails, session digests or a user-supplied SQL statement.
@@ -30,7 +31,7 @@ export async function inspectDatabase(
         eventCount,
         rank === undefined
           ? eventPage
-          : Math.floor(rank / INSPECTOR_PAGE_SIZE) + 1,
+          : Math.floor(rank / PAGE_SIZE.inspector) + 1,
       );
       const events = await tx.event.findMany({
         orderBy: { id: "asc" },

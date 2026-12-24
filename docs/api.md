@@ -1,6 +1,6 @@
 # Seats API
 
-The [contract](../src/lib/http/contract.ts) owns statuses, stable codes and default messages. [Server helpers](../src/lib/http/server.ts) serialize responses. The [browser client](../src/lib/http/client.ts) uses a single [Axios instance](https://axios-http.com/docs/instance) with a 15 second timeout. It checks status, code and Zod payload together. [Browser services](../src/services) are the only callers of the shared HTTP client. SSR prefetch reads from backend services directly within the request. Query keys contain no credentials.
+The [contract](../src/constants/http.ts) owns statuses, stable codes and default messages. [Server helpers](../src/lib/http/server.ts) serialize responses. The [browser client](../src/lib/http/client.ts) uses a single [Axios instance](https://axios-http.com/docs/instance) with a 15 second timeout. It checks status, code and Zod payload together. [Browser services](../src/services) are the only callers of the shared HTTP client. SSR prefetch reads from backend services directly within the request. Query keys contain no credentials.
 
 **Migration from the original prototype.** These five handlers now wrap successful results in data. A client reading the previous bare JSON must migrate together with the server. For a future published endpoint, keep the old contract available during a breaking migration.
 

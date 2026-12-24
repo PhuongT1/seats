@@ -1,4 +1,4 @@
-import { SUCCESS } from "@/lib/http/contract";
+import { SUCCESS } from "@/constants/http";
 import { withSession } from "@/lib/session/browser";
 import { register } from "@/features/registrations/server/registration.service";
 import { body, respond, type Context } from "@/lib/http/server";

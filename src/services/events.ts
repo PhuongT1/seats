@@ -1,5 +1,5 @@
-import { eventPath, EVENTS_PATH } from "@/features/events/event.constants";
-import { SUCCESS, METHOD } from "@/lib/http/contract";
+import { PATHS } from "@/constants/events";
+import { SUCCESS, METHOD } from "@/constants/http";
 import { z } from "zod";
 import { request } from "@/lib/http/client";
 import type { EventView, DirectoryPage } from "@/features/events/event.types";
@@ -34,7 +34,7 @@ const eventView: z.ZodType<EventView> = summary.extend({
 export function createEvent(input: z.input<typeof eventSchema>) {
   return request({
     method: METHOD.POST,
-    path: EVENTS_PATH,
+    path: PATHS.events,
     expected: SUCCESS.EVENT_CREATED,
     schema: z.object({ id: positive }),
     data: input,
@@ -49,7 +49,7 @@ export function readDirectory(
   if (cursor) params.set("cursor", String(cursor));
   return request<DirectoryPage>({
     method: METHOD.GET,
-    path: EVENTS_PATH + "?" + params,
+    path: PATHS.events + "?" + params,
     expected: SUCCESS.EVENTS_LISTED,
     schema: z.object({
       items: summary.array(),
@@ -64,7 +64,7 @@ export function readEvent(id: number, pages: RosterPages, signal: AbortSignal) {
     if (value > 1) params.set(key, String(value));
   return request({
     method: METHOD.GET,
-    path: eventPath(id) + (params.size ? "?" + params : ""),
+    path: PATHS.event(id) + (params.size ? "?" + params : ""),
     expected: SUCCESS.EVENT_FOUND,
     schema: eventView,
     signal,

@@ -1,6 +1,6 @@
+import { PAGE_SIZE } from "@/constants/pagination";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Pager } from "@/components/pager";
-import { ROSTER_SIZE } from "@/features/events/event.constants";
 import type { RosterPages } from "@/features/events/paging";
 import type { EventView, Guest } from "@/features/events/event.types";
 export function GuestLists({
@@ -60,7 +60,7 @@ export function GuestLists({
       </Tabs>
       <Pager
         label={section}
-        size={ROSTER_SIZE}
+        size={PAGE_SIZE.roster}
         total={waiting ? total - going : going}
         page={pages[section]}
         busy={busy}

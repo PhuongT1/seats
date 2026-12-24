@@ -1,4 +1,4 @@
-import { failures, type FailureCode } from "./http/contract";
+import { failures, type FailureCode } from "@/constants/http";
 export class AppError extends Error {
   readonly status: number;
   constructor(readonly code: FailureCode) {

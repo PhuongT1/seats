@@ -1,5 +1,5 @@
 import { AppError } from "@/lib/app-error";
-import { FAILURE } from "@/lib/http/contract";
+import { FAILURE } from "@/constants/http";
 import { eventSchema } from "../event.schema";
 import { directorySchema, rosterSchema } from "../paging";
 import type { EventStore } from "./event.store";

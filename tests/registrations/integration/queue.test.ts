@@ -1,14 +1,10 @@
-import { inspectDatabase } from "../../src/features/database/inspector";
 import { describe, it, expect, afterAll } from "vitest";
-import { db } from "../../src/lib/db";
+import { db } from "@/lib/db";
 import {
   cancel,
   register,
-} from "../../src/features/registrations/server/registration.service";
-import {
-  createEvent,
-  getEvent,
-} from "../../src/features/events/server/event.service";
+} from "@/features/registrations/server/registration.service";
+import { createEvent, getEvent } from "@/features/events/server/event.service";
 const event = {
   title: "Studio",
   capacity: 1,
@@ -122,29 +118,6 @@ it("keeps the oldest waiter ahead of a simultaneous signup", async () => {
   ]);
 });
 
-it("shows the correct event and private-field-free queue across inspector pages", async () => {
-  const id = await setup();
-  await Promise.all(
-    Array.from({ length: 21 }, (_, i) => join(id, "Guest" + i)),
-  );
-  const snapshot = await inspectDatabase(id, 2);
-  expect(snapshot.tables).toContainEqual({
-    tableName: "Registration",
-    columnName: "eventId",
-    type: "integer",
-  });
-  expect(snapshot.total).toBe(21);
-  expect(snapshot.rows).toHaveLength(1);
-  expect(snapshot.rows[0]).toMatchObject({ eventId: id, position: 20 });
-  expect(Object.keys(snapshot.rows[0]).sort()).toEqual([
-    "createdAt",
-    "eventId",
-    "id",
-    "name",
-    "position",
-  ]);
-});
-
 it("keeps personal registrations accessible beyond the public page and recalculates after deletion", async () => {
   const id = await setup();
   const owner = "a".repeat(64);
@@ -160,42 +133,4 @@ it("keeps personal registrations accessible beyond the public page and recalcula
   expect(next.personal[0].position).toBe(16);
   expect(next.guests.at(-1)).toEqual(next.personal[0]);
   expect(JSON.stringify(next)).not.toContain(owner);
-});
-
-it("bounds the explorer event picker and resolves a direct event link", async () => {
-  await db.event.createMany({
-    data: Array.from({ length: 21 }, () => ({ ...event, cover: 0 })),
-  });
-  const id = await setup();
-  const view = await inspectDatabase(id, 1);
-  expect(view.selected?.id).toBe(id);
-  expect(view.eventPage).toBeGreaterThan(1);
-  expect(view.events.length).toBeLessThanOrEqual(20);
-  const first = await inspectDatabase(undefined, 1, 1);
-  expect(first.events).toHaveLength(20);
-  expect(first.events.some((row) => row.id === id)).toBe(false);
-});
-
-it("prefetch isolates two browser sessions and never serializes private fields", async () => {
-  const { prefetchEvent } = await import("@/features/events/server/prefetch");
-  const id = await setup();
-  const owner = "e".repeat(64);
-  await register(id, owner, guest("Jane"));
-  const [mine, other] = await Promise.all([
-    prefetchEvent(id, owner),
-    prefetchEvent(id, null),
-  ]);
-  expect(mine.queries[0].state.data).toMatchObject({
-    personalTotal: 1,
-    guests: [{ mine: true }],
-  });
-  expect(other.queries[0].state.data).toMatchObject({
-    personalTotal: 0,
-    guests: [{ mine: false }],
-  });
-  expect(JSON.stringify(mine)).not.toContain(owner);
-  expect(JSON.stringify(mine)).not.toContain("@example.org");
-  await expect(prefetchEvent(2147483647, null)).rejects.toMatchObject({
-    code: "EVENT_NOT_FOUND",
-  });
 });

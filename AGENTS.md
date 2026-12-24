@@ -3,7 +3,7 @@
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and the relevant feature before changing code. Check git status and preserve unrelated work. Keep changes inside Seats.
 
 - Trace a change from the component to its feature API, route, service and database rule. Reuse existing owners. Keep domain rules pure.
-- Follow [the API contract](docs/api.md). Add codes to lib/http/contract.ts first. Use request and respond. Never branch on English messages or silently retry a mutation.
+- Follow [the API contract](docs/api.md). Add codes to constants/http.ts first. Use request and respond. Never branch on English messages or silently retry a mutation.
 - Keep migrations additive where possible. Preserve queue ordering and owner checks. Use temporary databases for verification. Never seed an external database, log credentials or commit local configuration.
 - Follow [client data and forms](CONTRIBUTING.md#client-data-and-forms) for React Query keys, invalidation, paging limits and React Hook Form. Never infer seats or queue positions from a page length.
 - Route browser requests through src/services via feature hooks. Use React Query mutations for writes and shared keys for server prefetch and browser reads. Follow [API change rules](CONTRIBUTING.md#reviewing-an-api-change) for constants and storage boundaries.

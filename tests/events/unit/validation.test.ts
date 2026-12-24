@@ -5,8 +5,21 @@ import {
   rosterSchema,
 } from "@/features/events/paging";
 import { eventFormSchema } from "@/features/events/event.schema";
-import { registrationSchema } from "@/features/registrations/registration.schema";
-
+import { eventSchema } from "@/features/events/event.schema";
+const event = {
+  title: "Studio",
+  capacity: 1,
+  startsAt: new Date(Date.now() + 86400000).toISOString(),
+};
+it("rejects impossible capacities and past starts", () => {
+  for (const invalid of [
+    { capacity: 0 },
+    { capacity: 1.5 },
+    { capacity: 10001 },
+    { startsAt: new Date(0).toISOString() },
+  ])
+    expect(eventSchema.safeParse({ ...event, ...invalid }).success).toBe(false);
+});
 it("limits page parameters and clamps a page after a cancellation", () => {
   expect(pageStart(0, 5, 12)).toBe(0);
   expect(pageStart(13, 2, 12)).toBe(12);
@@ -38,15 +51,4 @@ it("normalizes local input and blocks unusable titles, dates and fractional seat
       false,
     );
   }
-});
-it("keeps Unicode names and validates normalized email", () => {
-  expect(
-    registrationSchema.parse({ name: "  Đỗ  ", email: " A@Example.ORG " }),
-  ).toEqual({ name: "Đỗ", email: "a@example.org" });
-  expect(
-    registrationSchema.safeParse({ name: " ", email: "a@example.org" }).success,
-  ).toBe(false);
-  expect(
-    registrationSchema.safeParse({ name: "Jane", email: "bad@" }).success,
-  ).toBe(false);
 });

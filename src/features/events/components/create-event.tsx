@@ -11,7 +11,7 @@ import { Cover } from "./event-display";
 import { Modal } from "@/components/modal";
 import { errorText } from "@/lib/http/request-error";
 import { PendingButton } from "@/components/pending-button";
-import { COVERS, EVENT_LIMITS } from "../event.constants";
+import { COVERS, EVENT_LIMITS } from "@/constants/events";
 
 export function CreateEvent() {
   const [open, setOpen] = useState(false);
