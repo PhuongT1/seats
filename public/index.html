@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seats</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><nav><a href="/" class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><g transform="rotate(-18 18 18)"><path fill="#4942e8" d="M2 10Q2 7 5 7H31Q34 7 34 10V15A3 3 0 0 0 34 21V26Q34 29 31 29H5Q2 29 2 26V21A3 3 0 0 0 2 15Z"/><path stroke="white" stroke-width="2" stroke-dasharray="3 2" d="M23 9V28"/></g></svg>Seats</a>
+<select id="events" aria-label="Switch event"></select>
+<button id="new">＋ Create event</button></nav></header>
+<main hidden>
+<section>
+<div class="card">
+<img src="/trail.svg" alt="" class="art">
+<div class="pad">
+<div class="row"><span class="tag" id="status"></span><button class="link" id="copy">Copy link ↗</button></div>
+<h1></h1><time></time>
+<progress value="0" max="1" aria-label="Seats filled"></progress>
+<div class="row small"><b id="left"></b><span id="count"></span></div>
+</div></div>
+</section>
+<aside class="card pad"><h2 id="signup"></h2><p id="hint"></p>
+<form id="join">
+<label>Full name<input name="name" autocomplete="name" placeholder="Alex Morgan" maxlength="60" required pattern=".*\S.*"></label>
+<label>Email address<input type="email" name="email" autocomplete="email" maxlength="254" placeholder="alex@example.com" required></label>
+<button></button><small>Your email stays private. Cancel from this browser.</small>
+</form><div role="status" id="message"></div><div id="mine"></div></aside>
+<section class="card pad roster"><div class="tabs"><button id="confirmed"></button><button id="waiting"></button></div><ol></ol></section>
+</main>
+<p id="error" role="alert"></p>
+<dialog id="create" aria-labelledby="heading"><div class="row"><h2 id="heading">Create event</h2><button class="link close" aria-label="Close">✕</button></div>
+<form id="add">
+<label>Event title<input name="title" maxlength="90" required autofocus placeholder="Saturday book club"></label>
+<label>Date and time (local)<input name="starts" type="datetime-local" required></label>
+<label>Capacity<input name="capacity" type="number" min="1" max="10000" value="10" required></label>
+<p role="alert"></p><button>Create event</button></form></dialog>
+<dialog id="cancel" aria-labelledby="question"><h2 id="question">Cancel registration?</h2><p></p><div class="row"><button class="link close">Go back</button><button id="remove">Yes, cancel</button></div></dialog>
+</body></html>
