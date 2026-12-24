@@ -100,7 +100,7 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 
 ### Lists and validation
 
-**Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Soonest orders by start time and then ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The UI requests four cards per page. The API accepts a limit from 1 to 50. Choose **Load more** for the second page. Further pages load on scroll or by button. On a fresh database you should see 4, then 8, then all 9 upcoming events. The button disappears once the server returns a null nextPage. React Query Devtools is available in the development footer. Its initial page is server-rendered and React Query caches pages separately by filter and sort.
+**Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Newest sends `sortBy=id&order=desc`. Soonest sends `sortBy=startsAt&order=asc` and breaks ties by ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The UI requests four cards per page. The API accepts a limit from 1 to 50. Choose **Load more** for the second page. Further pages load on scroll or by button. On a fresh database you should see 4, then 8, then all 9 upcoming events. The button disappears once the server returns a null nextPage. React Query Devtools is available in the development footer. Its initial page is server-rendered and React Query caches pages separately by filter and sort.
 
 **Data flow.** Offset paging supports direct page access. Very deep offsets can be expensive, and new events can shift page boundaries. The UI deduplicates by event ID. The directory and event page prefetch into a request-local QueryClient and hydrate React Query in the browser. Server reads call the backend services in process. Browser reads and writes use [frontend services](src/services) through query and mutation hooks. The tests check that hydration avoids an immediate second API read and that two browser sessions cannot share ownership data.
 
@@ -133,6 +133,8 @@ npm run check
 npx playwright install chromium
 npm run test:ui
 ```
+
+Two people can claim the last seat before either sees an updated count. Sequential tests would miss that race, so the integration suite runs concurrent requests against PostgreSQL. Browser tests check the parts an API response cannot prove, including which names appear after a tab switch and whether a failed read can be retried without resubmitting a booking.
 
 The check command runs Vitest unit and isolated PostgreSQL integration tests, ESLint, TypeScript and a production build. The tests include 20 contenders for one seat, duplicate email races, promotion, ownership, privacy and response decoding. Playwright exercises desktop and mobile layouts and holds requests open to check pending states. See the [test matrix](CONTRIBUTING.md#acceptance-checks).
 

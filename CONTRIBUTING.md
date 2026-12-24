@@ -53,7 +53,7 @@ For interactive changes stop the local Next dev process in that checkout, instal
 
 1. Define the status and message in constants/http.ts. Use SUCCESS, FAILURE and METHOD in production code. Keep wire literals in contract tests to detect accidental renaming.
 2. Add the request to [services](src/services) and import it from a feature hook. Components consume hooks. Use useMutation for every write. Cancel obsolete reads before a write, invalidate the relevant cache keys after success and keep a failed read distinct from a failed write.
-3. Use PERIOD, SORT, DEFAULT_FILTER and FIRST_PAGES for directory and roster defaults. Test cache keys when adding a filter or a page dimension. Use [server prefetch](src/features/events/server/prefetch.ts) for the initial data and avoid serializing private fields.
+3. Use `DEFAULT_FILTER` and `PAGINATION` for defaults. Map UI presets through `directoryParams` and validate `sortBy` and `order` at the API boundary. Test cache keys when adding a filter or a page dimension. Use [server prefetch](src/features/events/server/prefetch.ts) for the initial data and avoid serializing private fields.
 4. Test queue policy with a stub LockedQueue. Test transaction boundaries and ownership with the PostgreSQL adapter. ESLint restricts direct imports of the transport, service modules and Prisma.
 
 Implementation references include [TanStack SSR](https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr) and [mutation invalidation](https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations).
