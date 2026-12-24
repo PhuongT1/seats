@@ -95,7 +95,7 @@ export function app(store) {
   });
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   mkdirSync("data", { recursive: true });
   const store = openStore("data/seats.sqlite");
   store.seed();
