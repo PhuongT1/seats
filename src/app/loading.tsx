@@ -11,7 +11,7 @@ export default function Loading() {
       </div>
       <div
         aria-hidden
-        className="mb-5 h-11 w-72 max-w-full rounded-full bg-stone-200"
+        className="mb-5 h-11 max-md:h-36 w-full rounded-full bg-stone-200"
       />
       <CardSkeletons />
     </>

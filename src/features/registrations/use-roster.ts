@@ -1,4 +1,6 @@
-import { FIRST_PAGES } from "@/constants/pagination";
+import { useSearchParams } from "next/navigation";
+import { rosterView } from "../events/view-params";
+import { writeParams } from "@/lib/url-state";
 import {
   useQuery,
   useQueryClient,
@@ -26,9 +28,16 @@ function rosterOptions(id: number, tab: keyof RosterPages, page: number) {
 
 export function useRoster(id: number) {
   const client = useQueryClient();
-  const [pages, setPages] = useState<RosterPages>(FIRST_PAGES);
-  const [waiting, setWaiting] = useState(false);
-  const tab = waiting ? ROSTER_TAB.WAITLIST : ROSTER_TAB.ATTENDEES;
+  const { pages, waiting, tab } = rosterView(useSearchParams());
+  function setWaiting(next: boolean) {
+    if (next === waiting) return;
+    const target = next ? ROSTER_TAB.WAITLIST : ROSTER_TAB.ATTENDEES;
+    writeParams({
+      tab: next ? target : null,
+      page: pages[target] > 1 ? pages[target] : null,
+      otherPage: pages[tab] > 1 ? pages[tab] : null,
+    });
+  }
   const writing =
     useIsMutating({ mutationKey: eventKeys.registrations(id) }) > 0;
   const focus = {
@@ -65,7 +74,10 @@ export function useRoster(id: number) {
     },
   };
   function go(section: keyof RosterPages, page: number) {
-    setPages((prev) => ({ ...prev, [section]: page }));
+    writeParams({
+      [section === ROSTER_TAB.PERSONAL ? "personalPage" : "page"]:
+        page > 1 ? page : null,
+    });
   }
   // A successful write invalidates all pages. Fetch only the destination and
   // the private panel, then switch tabs with the destination already cached.

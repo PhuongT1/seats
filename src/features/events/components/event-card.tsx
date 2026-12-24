@@ -8,9 +8,11 @@ import { Cover, Time, useTimeZone } from "./event-display";
 export function EventCard({
   event,
   closed,
+  onOpen,
 }: {
   event: EventSummary;
   closed: boolean;
+  onOpen: (id: number) => void;
 }) {
   const { id, title, capacity, total, cover, startsAt } = event;
   const date = new Date(startsAt);
@@ -19,6 +21,7 @@ export function EventCard({
   return (
     <Link
       prefetch={false}
+      onNavigate={() => onOpen(id)}
       href={PATHS.event(id)}
       className="panel group flex min-w-0 flex-col overflow-hidden transition hover:-translate-y-1 hover:shadow-lg"
     >

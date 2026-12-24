@@ -1,4 +1,5 @@
 "use client";
+import { fromDirectory } from "../directory-return";
 import EventLoading from "./event-loading";
 import Link from "next/link";
 import { ArrowLeft, Check, Link2 } from "lucide-react";
@@ -48,7 +49,16 @@ function Details({
   return (
     <>
       <div className="mb-6 flex flex-wrap gap-2 items-center justify-between text-sm font-semibold">
-        <Link href="/" className="flex items-center gap-2">
+        <Link
+          href="/"
+          onNavigate={(ev) => {
+            if (fromDirectory(event.id)) {
+              ev.preventDefault();
+              history.back();
+            }
+          }}
+          className="flex items-center gap-2"
+        >
           <ArrowLeft size={17} />
           All events
         </Link>

@@ -1,33 +1,35 @@
 "use client";
 import { useInfiniteScroll } from "../use-infinite-scroll";
 import { CardSkeletons } from "./card-skeletons";
-import { useState } from "react";
+
 import { CreateEvent } from "./create-event";
 import { DirectoryFilters } from "./directory-filters";
 import { CalendarDays, ChevronDown } from "lucide-react";
 import { PendingButton } from "@/components/pending-button";
-import { PERIOD, DEFAULT_FILTER } from "@/constants/events";
-import type { DirectoryFilter } from "../paging";
-import { useDirectory } from "../use-directory";
+import { PERIOD } from "@/constants/events";
+
+import { useDirectoryView } from "../use-directory-view";
 import { EventCard } from "./event-card";
 
 export function Directory() {
-  const [filter, setFilter] = useState<DirectoryFilter["period"]>(
-    DEFAULT_FILTER.period,
-  );
-  const [sort, setSort] = useState<DirectoryFilter["sort"]>(
-    DEFAULT_FILTER.sort,
-  );
-  const query = useDirectory({ period: filter, sort });
+  const {
+    filter: criteria,
+    openEvent,
+    restored,
+    update,
+    query,
+    pages,
+    more,
+    hasMore,
+  } = useDirectoryView();
+  const { period: filter, sort, q, days } = criteria;
   const sentinel = useInfiniteScroll(
-    (query.data?.pages.length ?? 0) > 1 &&
-      query.hasNextPage &&
-      !query.isFetching &&
-      !query.isError,
-    query.fetchNextPage,
+    pages.length > 1 && hasMore && !query.isFetching && !query.isError,
+    more,
+    restored,
   );
   // A new event between offset reads can shift the last card onto the next page.
-  const items = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = pages.flatMap((page) => page.items);
   const visible = Array.from(
     new Map(items.map((item) => [item.id, item])).values(),
   );
@@ -43,8 +45,9 @@ export function Directory() {
         <DirectoryFilters
           period={filter}
           sort={sort}
-          setFilter={setFilter}
-          setSort={setSort}
+          q={q}
+          days={days}
+          update={update}
         />
       </div>
       {query.isPending && <CardSkeletons />}
@@ -52,11 +55,17 @@ export function Directory() {
         {visible.map((event) => (
           <EventCard
             key={event.id}
+            onOpen={openEvent}
             event={event}
             closed={filter === PERIOD.PAST}
           />
         ))}
       </div>
+      {query.isFetchingNextPage && (
+        <div className="mt-5">
+          <CardSkeletons />
+        </div>
+      )}
       <span className="sr-only" role="status">
         {visible.length} events shown
       </span>
@@ -66,16 +75,14 @@ export function Directory() {
           <button
             className="underline"
             onClick={() =>
-              query.isFetchNextPageError
-                ? query.fetchNextPage()
-                : query.refetch()
+              query.isFetchNextPageError ? more() : query.refetch()
             }
           >
             Try again
           </button>
         </p>
       )}
-      {query.hasNextPage && !query.isError && (
+      {hasMore && !query.isError && (
         <div ref={sentinel} className="mt-8 flex justify-center">
           <PendingButton
             variant="secondary"
@@ -83,7 +90,7 @@ export function Directory() {
             pending={query.isFetchingNextPage}
             disabled={query.isFetching}
             pendingText="Loading events…"
-            onClick={() => query.fetchNextPage({ cancelRefetch: false })}
+            onClick={more}
           >
             Load more <ChevronDown aria-hidden />
           </PendingButton>
@@ -92,11 +99,17 @@ export function Directory() {
       {query.isSuccess && !visible.length && (
         <div className="panel grid justify-items-center gap-3 py-20">
           <CalendarDays size={36} />
-          <h2 className="heading">No {filter.toLowerCase()} events</h2>
+          <h2 className="heading">
+            {q || days
+              ? "No matching events"
+              : "No " + filter.toLowerCase() + " events"}
+          </h2>
           <p className="muted">
-            {filter === PERIOD.PAST
-              ? "Events move here once they start."
-              : "Create an event to get things started."}
+            {q || days
+              ? "Try a different title or clear the filters."
+              : filter === PERIOD.PAST
+                ? "Events move here once they start."
+                : "Create an event to get things started."}
           </p>
         </div>
       )}
