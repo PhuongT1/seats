@@ -25,3 +25,10 @@ Read the relevant route, schema, feature hook, service, store and nearest test b
 - Keep UI labels out of request parameters. Map presets to allow-listed fields and directions. Use the same normalized parameters for SSR, browser requests and cache keys. Test invalid input, equal sort values and page boundaries. Explicitly document removed keys.
 - Render cached data for the exact tab and page immediately. Never display another tab's rows or delay a response to show an animation. Reserve the final row geometry during cold reads, set aria-busy and respect reduced motion. Show empty states only after success. Preserve usable data on a refresh failure.
 - In browser tests hold the response until the loading assertion passes, then release it. Cover cold, cached, failed and retried reads on both viewports. Assert the URL and request count to detect inactive-tab fetches. Avoid fixed sleeps.
+
+## URL state and Back
+
+- Parse the same URL fields in server prefetch and client hooks. Use the shared helpers in `src/lib/url-state.ts`. Keep unrelated keys. Never copy attendee emails or session data into URLs.
+- Commit a search on submit. Compare normalized values before changing history. Push once per distinct search or filter change and reset list depth. Replace the current entry for appended pages and roster pagination. Avoid history writes during render.
+- Store infinite depth in the URL and use pageParam for requests. Never add depth to the infinite query key. Cache results by effective filters. Keep the current cards visible while appending placeholders.
+- Test Back, Forward, reload and navigating away while another batch is in flight. A late response must never undo navigation. Assert the visible items and scroll position in addition to the URL.
