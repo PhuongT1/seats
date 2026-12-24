@@ -192,8 +192,16 @@ form.onsubmit = (e) => {
 $("#remove").onclick = () => {
   cancel.close();
   mutate($("#remove"), async () => {
-    render(await api("/" + current.id + "/guests/" + selected, "DELETE", {}));
-    $("#message").textContent = "Registration canceled.";
+    const before = current.guests;
+    const next = await api("/" + current.id + "/guests/" + selected, "DELETE", {});
+    const promoted = next.guests.find(
+      (g) => !g.position && before.some((old) => old.id === g.id && old.position),
+    );
+    if (promoted) waiting = false;
+    render(next);
+    $("#message").textContent = promoted
+      ? "Registration canceled. " + promoted.name + " now has a seat."
+      : "Registration canceled.";
   });
 };
 async function init() {
