@@ -6,7 +6,7 @@ A small event signup app with a first-in, first-out waitlist. Organizers set a c
 
 [Requirement checklist](docs/assessment.md)
 
-![Six sample events with dates, capacity and availability](docs/preview.png)
+![First four sample events with dates, capacity and availability](docs/preview.png)
 
 ## Run
 
@@ -34,7 +34,7 @@ Use the same URL. The app waits for database readiness before migration and seed
 
 ## Try it in a minute
 
-1. Create an event with **one seat** and a future start time. Copy its link.
+1. On Events, select **Create event**. Set capacity to **one seat** and pick a future time. Copy its link.
 2. Register in a normal window. Open the link in a private window and use a different email. The second person sees **Waitlist #1**.
 3. Cancel the first registration. Reload the private window to see the second person marked **Confirmed**. The change is committed immediately on the server.
 
@@ -68,7 +68,7 @@ Each registration points to exactly one event through `Registration.eventId → 
 
 **Walkthrough.** On a fresh installation, select Vinyl Listening Night. Its capacity is 8 and there are 10 active rows. In ascending registration ID order, rows 1–8 are confirmed, row 9 is waiting at #1 and row 10 at #2. Position is calculated from row order, never by subtracting IDs. A cancellation removes a row. Use a new one-seat event to see this happen with registrations you own.
 
-The explorer runs only in embedded development mode. It reads a consistent snapshot and lists 20 events per page. Load more appends six registration rows at a time. Column names are visible, but email and session digest values are never fetched for display. [Prisma schema](prisma/schema.prisma) · [SQL constraints and indexes](prisma/migrations/20261224000000_init/migration.sql).
+The explorer runs only in embedded development mode. It reads a consistent snapshot and lists four events per page. Load more appends four registration rows at a time. Column names are visible, but email and session digest values are never fetched for display. [Prisma schema](prisma/schema.prisma) · [SQL constraints and indexes](prisma/migrations/20261224000000_init/migration.sql).
 
 ### Optional external database
 
@@ -100,11 +100,11 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 
 ### Lists and validation
 
-**Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Soonest orders by start time and then ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The UI requests six cards per page. The API accepts a limit from 1 to 50. Scroll near the end to fetch the next page automatically, or activate **Load more** by keyboard. The button disappears once the server returns a null nextPage. React Query Devtools opens from the lower left in development. Its initial page is server-rendered and React Query caches pages separately by filter and sort.
+**Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Soonest orders by start time and then ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The UI requests four cards per page. The API accepts a limit from 1 to 50. Choose **Load more** for the second page. Further pages load on scroll or by button. On a fresh database you should see 4, then 8, then all 9 upcoming events. The button disappears once the server returns a null nextPage. React Query Devtools is available in the development footer. Its initial page is server-rendered and React Query caches pages separately by filter and sort.
 
 **Data flow.** Offset paging supports direct page access. Very deep offsets can be expensive, and new events can shift page boundaries. The UI deduplicates by event ID. The directory and event page prefetch into a request-local QueryClient and hydrate React Query in the browser. Server reads call the backend services in process. Browser reads and writes use [frontend services](src/services) through query and mutation hooks. The tests check that hydration avoids an immediate second API read and that two browser sessions cannot share ownership data.
 
-**Rosters.** Public tabs show 12 people per page. This browser’s registrations have a separate four-row page so cancellation remains available outside the visible roster. Each page and its totals come from one repeatable-read snapshot. The server preloads attendees and, for returning browsers with an ownership cookie, the personal panel. The first visit to Waitlist loads it separately. Each tab remembers its own page. Queue positions use the global rank before filtering by browser. The count includes all pages. A later cancellation can move people between pages.
+**Rosters.** Public tabs show four people per page. This browser’s registrations have a separate four-row page so cancellation remains available outside the visible roster. Each page and its totals come from one repeatable-read snapshot. The server preloads attendees and, for returning browsers with an ownership cookie, the personal panel. The first visit to Waitlist loads it separately. Each tab remembers its own page. Queue positions use the global rank before filtering by browser. The count includes all pages. A later cancellation can move people between pages.
 
 **Forms.** React Hook Form validates on submit and rechecks edits. The client converts a local start time to UTC and shares Zod rules with the server. The service validates every write independently. A failed post-write refresh preserves the receipt and hides stale counts until a successful read.
 
@@ -116,8 +116,8 @@ The five event endpoints and local inspector endpoint return `{ success: true, c
 
 | Method and path | Result |
 | --- | --- |
-| GET /api/database/rows?event=2&page=1 | Local embedded development only, six registration rows by default |
-| GET /api/events | items, page, limit and nextPage. Defaults to page 1 and limit 6 |
+| GET /api/database/rows?event=2&page=1 | Local embedded development only, four registration rows by default |
+| GET /api/events | items, page, limit and nextPage. Defaults to page 1 and limit 4 |
 | POST /api/events | Create from title, startsAt (UTC ISO string), capacity and optional cover (0–5) |
 | GET /api/events/:id | Event, totals and one roster page by tab |
 | POST /api/events/:id/registrations | Register a name and email, returning registrationId and position |
@@ -149,4 +149,4 @@ I used Codex for implementation, tests and documentation. Three decisions change
 
 **What was checked.** I compared the proposed submission with the original PDF, especially the distinction between AI-generated changes and personal review. The automated and Chrome checks above were run by Codex. During the prototype, server tests passed despite a broken browser script. Opening the actual page exposed the error. The revised app was also checked through Chrome after the production build.
 
-**Time.** The first implementation and checks took roughly 70 minutes. Including subsequent review and changes, the Git history spans about 2 hours and 30 minutes from first commit to final verification. This is elapsed time, including gaps. I did not track active minutes separately.
+**Time.** The first implementation and checks took roughly 70 minutes. The Git history spans roughly three hours including revisions and review. This is elapsed time, including gaps. I did not track active minutes separately.

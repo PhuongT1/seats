@@ -5,11 +5,11 @@ Use the [quick start](../README.md#run) and a fresh local database. These checks
 | Item | Where to check |
 | --- | --- |
 | Unclear requirements | [Written answers](../ANSWERS.md), Q1 covers cancellation without login. |
-| AI risk and correction | Q2 discusses a transparent dialog that escaped interaction tests. The README records three AI review decisions. |
-| Fastest delivery and deferrals | Q3 gives a two-week team cadence. A personal fastest release and a specific scope cut are unknown. |
+| AI risk and correction | Q2 discusses unnecessary data fetching spotted in Chrome. The README records three AI review decisions. |
+| Fastest delivery and deferrals | Q3 distinguishes the production sprint cadence from the timed prototype and explains which work was deferred. |
 | Quality with AI | Q4 describes review and adversarial cases. Selected work describes two projects and responsibilities. |
-| Event creation | Enter a title, future local time and seat count. Invalid values keep the form open. |
-| Details and availability | Open Clay & Coffee on a fresh database. Six of ten seats are filled. Switch between both roster tabs. |
+| Event creation | On Events, click Create event. Enter a title, future local time and seat count. Invalid values keep the form open. |
+| Details and availability | Select Soonest and open Clay & Coffee on a fresh database. Six of ten seats are filled. Switch between both roster tabs. |
 | Registration | Create a one-seat event and submit a name and email. The first result is confirmed. |
 | Waitlist | Use a different email in a private window. Check position one. Add another registration and check position two. |
 | Cancellation and promotion | Cancel the confirmed seat in its original browser. The first waiting guest becomes confirmed, the second moves to position one. |

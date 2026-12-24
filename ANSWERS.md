@@ -2,22 +2,24 @@
 
 ## 1. Describe a time the requirements were unclear. What did you do?
 
-The Seats brief said an attendee could cancel a spot, but it left one question open. How should the app recognize that person without a login? For this demo I chose to tie registrations to the browser that created them. That keeps signup short, but someone who loses their cookie cannot cancel from a different device. I documented that limit and would use a verified email link if cross-device access were needed.
+The Seats brief allowed attendees to cancel, but it didn’t say how to prove a registration belonged to them. A public list shows names, so letting anyone cancel by name or registration ID could cost someone else their seat. I chose a browser cookie for the demo and made the server check ownership before deleting a registration. The form explains that cancellation works in the same browser. For a public launch I’d ask how often attendees switch devices and offer a verified email link for recovery.
 
 ## 2. Tell us about a time AI-generated code was wrong or risky. How did you catch it and what did you do?
 
-In Seats, I opened the AI-generated event form in Chrome and could see the event cards through the dialog, inputs and submit button. The earlier tests could still click the controls, so they missed a problem that made the form hard to read. I shared a screenshot and asked Codex to check every submission state, including slow responses. We made the Tailwind configuration explicit and added browser assertions for the rendered colors and disabled buttons. I now ask for the rendered screen alongside the test result when reviewing AI-generated UI.
+In Chrome’s Network panel, I noticed the AI-generated event page kept requesting data while I was reading it. Moving to page two of Attendees also sent paging parameters for the waitlist and my own registrations. I asked for one list per request and separate cache entries for each tab and page. A browser test now checks the actual requests when I switch tabs and go back. The page now stays quiet while I read it. To see a cancellation from another device, I can reload or return to the tab after 30 seconds.
 
 ## 3. What is the fastest you have shipped something real? What did you skip or defer?
 
-My previous teams worked in two-week sprints, usually delivering several features in each sprint. I can give that cadence more confidently than a personal record for a single feature, since the work and release schedule varied by project. I generally completed the agreed scope, even though some features took longer than others. I don’t recall a specific feature I had to cut to hit a fastest delivery time.
+My previous teams delivered several features in a two-week sprint. I don’t have a reliable start-to-release time for a single production feature. The clearest example I can time is this take-home, where the first working version and checks took about 70 minutes. I prioritized signup, cancellation and the race for the last seat because an overbooking would undermine the entire product. I deferred cross-device recovery and email notifications. A reviewer can verify promotion in two browser windows without setting up an email provider.
 
 ## 4. How do you keep quality high when AI makes it easy to produce a lot of code quickly?
 
-I give the assistant project-specific rules and narrow the task to one change at a time. When I led frontend delivery, I organized our AI guidance around tasks such as investigation, feature work and refactoring so the team could reuse it. I review the result against the behavior a user should see and look for cases where a passing test could be misleading. For example, a successful signup tells me very little about whether two people can claim the final seat or whether one person can cancel another’s registration.
+Before asking AI for code, I write down what must stay true and how I’ll know if it breaks. For Seats, twenty simultaneous requests for one seat should produce one confirmation and nineteen distinct positions in order. I want that check against PostgreSQL because a mocked database can hide a locking mistake. I also inspect the result in a browser. In this project I caught a transparent dialog that passed the click tests, so the browser checks now cover rendered colors and disabled controls during submission.
 
 ## Selected work
 
 **Schumpeter 3.0 at Maincontents** — I worked across the frontend and backend of an entrepreneurship training platform. I built step-by-step deck workflows and Node.js/NestJS APIs for configuration, deck data and validation.
 
 **KidZania** — I led seven frontend developers across customer booking and administration applications. My work included reusable forms, tables, permission-based actions and coordination with backend, design and QA.
+
+[GitHub](https://github.com/PhuongT1) · [Seats source and tests](https://github.com/PhuongT1/seats)
