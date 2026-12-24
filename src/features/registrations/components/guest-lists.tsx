@@ -19,8 +19,8 @@ export function GuestLists({
   const { guests, total, capacity, pages } = event;
   const section = waiting ? "waitlist" : "attendees";
   const going = Math.min(total, capacity);
-  const maxRows = Math.min(PAGE_SIZE.roster, Math.max(going, total - going));
-  const hasPager = Math.max(going, total - going) > PAGE_SIZE.roster;
+  const maxRows = Math.min(PAGE_SIZE.roster, Math.max(2, going, total - going));
+
   const confirmed = guests.filter((g) => !g.position);
   const queue = guests.filter((g) => g.position);
   return (
@@ -71,18 +71,14 @@ export function GuestLists({
           </TabsContent>
         </div>
       </Tabs>
-      <div className={hasPager ? "pt-3 min-h-[3.8125rem]" : undefined}>
-        {hasPager && (
-          <Pager
-            label={section}
-            size={PAGE_SIZE.roster}
-            total={waiting ? total - going : going}
-            page={pages[section]}
-            busy={busy}
-            onPage={(page) => go(section, page)}
-          />
-        )}{" "}
-      </div>
+      <Pager
+        label={section}
+        size={PAGE_SIZE.roster}
+        total={waiting ? total - going : going}
+        page={pages[section]}
+        busy={busy}
+        onPage={(page) => go(section, page)}
+      />
     </section>
   );
 }

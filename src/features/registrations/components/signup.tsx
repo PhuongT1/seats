@@ -164,7 +164,7 @@ export function Signup({
             )}
           </div>
         ))}
-      {!state.staleAfterWrite && (
+      {!state.staleAfterWrite && event.personalTotal > PAGE_SIZE.personal && (
         <Pager
           label="your registrations"
           page={event.pages.personal}

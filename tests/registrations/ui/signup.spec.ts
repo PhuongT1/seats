@@ -25,6 +25,11 @@ test("reserve, duplicate, waitlist, tab navigation, cancel error, retry and prom
     } finally {
       resume();
     }
+    await expect(
+      page.getByText(name === "May" ? "Seat reserved" : "Joined the waitlist", {
+        exact: true,
+      }),
+    ).toBeVisible();
     if (name === "May") {
       await expect(page.getByText("Your seat is confirmed!")).toBeVisible();
       await fill(page, name);
@@ -68,6 +73,7 @@ test("reserve, duplicate, waitlist, tab navigation, cancel error, retry and prom
   await expect(
     page.getByText("Registration canceled. June now has a seat."),
   ).toBeVisible();
+  await expect(page.getByText("Cancellation successful")).toBeVisible();
   await capture(page, "promoted");
   await page.reload();
   await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
@@ -156,4 +162,57 @@ test("invalid signup focuses the first field", async ({ page }) => {
   await expect(page.getByText("Enter a valid email address.")).toBeVisible();
   await expect(page.getByLabel("Full name")).toBeFocused();
   await capture(page, "form-errors");
+});
+test("single, empty and multi-page rosters keep accessible navigation", async ({
+  page,
+}) => {
+  await page.goto("/events/5");
+  const roster = page.getByRole("region", { name: "Event roster" });
+  await expect(roster.getByText("1–12 of 12")).toBeVisible();
+  await expect(
+    roster.getByRole("button", { name: "Next attendees" }),
+  ).toBeDisabled();
+  await roster.getByRole("tab", { name: /Waitlist/ }).click();
+  await expect(roster.getByText("0 results")).toBeVisible();
+  await expect(
+    roster.getByRole("button", { name: "Previous waitlist" }),
+  ).toBeDisabled();
+  await page.goto("/events/6");
+  await roster.getByRole("button", { name: "attendees page 2 of 2" }).click();
+  await expect(roster.getByText("13–16 of 16")).toBeVisible();
+  await roster.getByRole("button", { name: "Previous attendees" }).click();
+  await expect(roster.getByText("1–12 of 16")).toBeVisible();
+});
+test("personal and waitlist paging, keeping a spot and canceling a waiting guest", async ({
+  page,
+}) => {
+  const id = await oneSeat(page);
+  for (let i = 0; i < 14; i++) {
+    const response = await page.request.post(
+      "/api/events/" + id + "/registrations",
+      { data: { name: "Tester " + i, email: "guest" + i + "@example.org" } },
+    );
+    expect(response.status()).toBe(201);
+  }
+  await page.reload();
+  const mine = page.getByRole("navigation", { name: "your registrations" });
+  await mine.getByRole("button", { name: "Next your registrations" }).click();
+  await expect(mine.getByText("5–8 of 14")).toBeVisible();
+  await mine
+    .getByRole("button", { name: "Previous your registrations" })
+    .click();
+  await expect(mine.getByText("1–4 of 14")).toBeVisible();
+  await page.getByRole("tab", { name: /Waitlist/ }).click();
+  await page.getByRole("button", { name: "Next waitlist" }).click();
+  await expect(page.getByText("13 of 13")).toBeVisible();
+  await page.getByRole("button", { name: "Previous waitlist" }).click();
+  await expect(page.getByText("1–12 of 13")).toBeVisible();
+  const cancel = page
+    .getByRole("button", { name: "Cancel registration" })
+    .nth(1);
+  await cancel.click();
+  await page.getByRole("button", { name: "Go back" }).click();
+  await cancel.click();
+  await page.getByRole("button", { name: "Yes, cancel" }).click();
+  await expect(page.getByRole("tab", { name: /Waitlist.*12/ })).toBeVisible();
 });
