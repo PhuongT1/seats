@@ -1,3 +1,4 @@
+import { ORDER } from "@/constants/sorting";
 import { PAGINATION } from "@/constants/pagination";
 import { INSPECTOR_RELATIONS } from "@/constants/database";
 import { Prisma } from "@prisma/client";
@@ -52,7 +53,7 @@ export async function inspectDatabase(
           : Math.floor(rank / PAGINATION.limit) + 1,
       );
       const events = await tx.event.findMany({
-        orderBy: { id: "asc" },
+        orderBy: { id: ORDER.ASC },
         skip: window.skip,
         take: window.take,
         select: {
@@ -102,7 +103,7 @@ async function readRows(
   const rows = await tx.registration.findMany({
     where: { eventId },
     select: { id: true, eventId: true, name: true, createdAt: true },
-    orderBy: { id: "asc" },
+    orderBy: { id: ORDER.ASC },
     skip,
     take,
   });

@@ -133,12 +133,27 @@ it("paginates by creation ID, keeps equal start times stable, and rejects ambigu
   );
   const beyond = await (await get("page=1000000&limit=50")).json();
   expect(beyond.data).toMatchObject({ items: [], nextPage: null });
-  const sorted = await (await get("sort=Soonest&page=1&limit=50")).json();
+  const sorted = await (
+    await get("sortBy=startsAt&order=asc&page=1&limit=50")
+  ).json();
   expect(
     sorted.data.items
       .filter((e: { id: number }) => ids.includes(e.id))
       .map((e: { id: number }) => e.id),
   ).toEqual(ids);
+  for (const [field, direction] of [
+    ["id", "asc"],
+    ["startsAt", "desc"],
+  ]) {
+    const response = await get(
+      "sortBy=" + field + "&order=" + direction + "&limit=50",
+    );
+    expect(response.status).toBe(200);
+    const rows = (await response.json()).data.items as { id: number }[];
+    expect(rows.map((row) => row.id).filter((id) => ids.includes(id))).toEqual(
+      direction === "asc" ? ids : [...ids].reverse(),
+    );
+  }
   for (const q of [
     "page=0",
     "page=2&page=3",
@@ -149,7 +164,11 @@ it("paginates by creation ID, keeps equal start times stable, and rejects ambigu
     "limit=2&limit=3",
     "cursor=1",
     "period=Private",
-    "sort=Soonest&sort=Newest",
+    "sortBy=ownerHash",
+    "order=ascending",
+    "sortBy=id&sortBy=startsAt",
+    "order=asc&order=desc",
+    "sort=Soonest",
   ])
     expect((await get(q)).status).toBe(400);
 });

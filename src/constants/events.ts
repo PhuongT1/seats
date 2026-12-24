@@ -1,3 +1,4 @@
+import { ORDER } from "./sorting";
 export const COVERS = [
   "Sunrise",
   "Vinyl",
@@ -10,7 +11,16 @@ export const EVENT_LIMITS = { title: 90, capacity: 10000 } as const;
 export const REFRESH_MS = { directory: 15000, rosterStale: 30000 } as const;
 
 export const PERIOD = { UPCOMING: "Upcoming", PAST: "Past" } as const;
+export const EVENT_SORT_BY = { ID: "id", START: "startsAt" } as const;
 export const SORT = { NEWEST: "Newest", SOONEST: "Soonest" } as const;
+export const DIRECTORY_SORT = {
+  [SORT.NEWEST]: { sortBy: EVENT_SORT_BY.ID, order: ORDER.DESC },
+  [SORT.SOONEST]: { sortBy: EVENT_SORT_BY.START, order: ORDER.ASC },
+} as const;
+export const ARCHIVE_SORT = {
+  sortBy: EVENT_SORT_BY.START,
+  order: ORDER.DESC,
+} as const;
 export const DEFAULT_FILTER = {
   period: PERIOD.UPCOMING,
   sort: SORT.NEWEST,

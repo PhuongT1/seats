@@ -23,3 +23,17 @@ it("isolates each roster page and each event", () => {
   ])
     expect(key).not.toEqual(eventKeys.roster(1, other));
 });
+
+it("uses API fields for sort presets and keeps archive order independent", () => {
+  expect(directoryOptions(DEFAULT_FILTER).queryKey[1]).toEqual({
+    period: "Upcoming",
+    sortBy: "id",
+    order: "desc",
+  });
+  expect(
+    directoryOptions({ ...DEFAULT_FILTER, sort: SORT.SOONEST }).queryKey[1],
+  ).toEqual({ period: "Upcoming", sortBy: "startsAt", order: "asc" });
+  expect(
+    directoryOptions({ ...DEFAULT_FILTER, period: PERIOD.PAST }).queryKey[1],
+  ).toEqual({ period: "Past", sortBy: "startsAt", order: "desc" });
+});

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { request } from "@/lib/http/client";
 import type { RosterPage, DirectoryPage } from "@/features/events/event.types";
 import type { eventSchema } from "@/features/events/event.schema";
-import type { DirectoryFilter, RosterQuery } from "@/features/events/paging";
+import type { DirectoryParams, RosterQuery } from "@/features/events/paging";
 const positive = z.int().positive();
 const count = z.int().nonnegative();
 const summary = z.object({
@@ -39,7 +39,7 @@ export function createEvent(input: z.input<typeof eventSchema>) {
   });
 }
 export function readDirectory(
-  filter: DirectoryFilter,
+  filter: DirectoryParams,
   page: number,
   signal: AbortSignal,
 ) {

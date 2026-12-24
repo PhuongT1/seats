@@ -250,3 +250,29 @@ test("first load is explicit, then scrolling appends a single page", async ({
   await expect(page.locator("main h2").nth(8)).toBeVisible();
   expect(reads).toEqual(["2", "3"]);
 });
+
+test("sort labels stay in the UI and cached cards return without another read", async ({
+  page,
+}) => {
+  const searches: string[] = [];
+  page.on("request", (req) => {
+    const url = new URL(req.url());
+    if (url.pathname === "/api/events") searches.push(url.search);
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const first = page.locator("main h2").first();
+  const newest = await first.innerText();
+  const sort = page.getByLabel("Sort events");
+  await sort.selectOption("Soonest");
+  await expect(first).toHaveText("Sunrise Hiking Club");
+  await sort.selectOption("Newest");
+  await expect(first).toHaveText(newest);
+  await page.getByRole("button", { name: "Past" }).click();
+  await expect(first).toHaveText("Sunset Sketch Club");
+  await page.getByRole("button", { name: "Upcoming" }).click();
+  await expect(first).toHaveText(newest);
+  expect(searches).toEqual([
+    "?period=Upcoming&sortBy=startsAt&order=asc&page=1&limit=4",
+    "?period=Past&sortBy=startsAt&order=desc&page=1&limit=4",
+  ]);
+});

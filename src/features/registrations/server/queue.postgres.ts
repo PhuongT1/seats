@@ -1,3 +1,4 @@
+import { ORDER } from "@/constants/sorting";
 import { db } from "@/lib/db";
 import type { WithQueue } from "./registration.workflow";
 
@@ -27,7 +28,7 @@ export const withLockedQueue: WithQueue = (eventId, run) =>
       lastSeat: () =>
         tx.registration.findFirst({
           where: { eventId },
-          orderBy: { id: "asc" },
+          orderBy: { id: ORDER.ASC },
           skip: event.capacity - 1,
           select: { id: true, name: true },
         }),

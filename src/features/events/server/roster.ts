@@ -1,3 +1,4 @@
+import { ORDER } from "@/constants/sorting";
 import type { Prisma } from "@prisma/client";
 import { ROSTER_TAB } from "@/constants/events";
 import { waitlistPosition } from "../../registrations/domain/queue";
@@ -47,7 +48,7 @@ export async function readRoster(
   const rows = count
     ? await tx.registration.findMany({
         where: { eventId },
-        orderBy: { id: "asc" },
+        orderBy: { id: ORDER.ASC },
         skip,
         take: Math.min(limit, count - offset),
         select: { id: true, name: true, ownerHash: true },

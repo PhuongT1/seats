@@ -1,20 +1,19 @@
 import { PAGINATION } from "@/constants/pagination";
 import { db } from "@/lib/db";
-import { PERIOD, SORT } from "@/constants/events";
+import { PERIOD, EVENT_SORT_BY } from "@/constants/events";
 import type { RosterQuery } from "../paging";
 import type { EventStore } from "./event.store";
 import { readRoster } from "./roster";
 
 export const eventStore: EventStore = {
-  async list({ period, sort, page, limit }) {
+  async list({ period, sortBy, order, page, limit }) {
     const past = period === PERIOD.PAST;
     const events = await db.event.findMany({
       where: { startsAt: past ? { lte: new Date() } : { gt: new Date() } },
-      orderBy: past
-        ? [{ startsAt: "desc" }, { id: "desc" }]
-        : sort === SORT.NEWEST
-          ? [{ id: "desc" }]
-          : [{ startsAt: "asc" }, { id: "asc" }],
+      orderBy:
+        sortBy === EVENT_SORT_BY.START
+          ? [{ startsAt: order }, { id: order }]
+          : [{ id: order }],
       skip: (page - 1) * limit,
       take: limit + 1,
       select: {

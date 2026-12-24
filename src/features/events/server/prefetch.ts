@@ -17,7 +17,7 @@ export async function prefetchDirectory() {
   const options = directoryOptions(DEFAULT_FILTER);
   await client.prefetchInfiniteQuery({
     ...options,
-    queryFn: () => listEvents(DEFAULT_FILTER),
+    queryFn: () => listEvents(options.queryKey[1]),
   });
   return snapshot(client, options.queryKey);
 }

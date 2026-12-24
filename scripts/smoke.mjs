@@ -36,7 +36,7 @@ const secondPage = await call(
 assert.ok(secondPage.json.items.length > 0);
 const firstIds = new Set(firstPage.json.items.map((item) => item.id));
 assert.ok(secondPage.json.items.every((item) => !firstIds.has(item.id)));
-const events = await call("?sort=Soonest", 200);
+const events = await call("?sortBy=startsAt&order=asc", 200);
 assert.ok(events.json.items.some((e) => e.title === "Sunrise Hiking Club"));
 const {
   json: { id },

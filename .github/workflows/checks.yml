@@ -26,7 +26,7 @@ jobs:
       - name: Smoke test Compose
         run: |
           docker compose up -d --build
-          curl -fsS --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:3000/api/events?sort=Soonest | grep -q 'Sunrise Hiking Club'
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 2 'http://127.0.0.1:3000/api/events?sortBy=startsAt&order=asc' | grep -q 'Sunrise Hiking Club'
           node scripts/smoke.mjs
       - if: always()
         run: docker compose down -v
