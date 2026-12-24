@@ -10,7 +10,7 @@ import type { useRoster } from "./use-roster";
 import { ACTION } from "@/constants/registrations";
 import type { SignupInput } from "./registration.schema";
 
-export function useEvent(
+export function useRegistrationActions(
   event: EventView,
   now: number,
   {

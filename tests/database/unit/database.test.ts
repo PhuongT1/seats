@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { pageWindow } from "@/lib/page-window";
-import { positive } from "@/features/database/query";
+import { positive } from "@/features/database/inspector-params";
 
 it("rejects invalid event and page parameters", () => {
   for (const value of [

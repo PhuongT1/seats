@@ -6,7 +6,7 @@ import { useState } from "react";
 import type { EventView } from "../event.types";
 import { Cover, Time } from "./event-display";
 import { useRoster } from "@/features/registrations/use-roster";
-import { useEvent } from "@/features/registrations/use-event";
+import { useRegistrationActions } from "@/features/registrations/use-registration-actions";
 import { Signup } from "@/features/registrations/components/signup";
 import { GuestLists } from "@/features/registrations/components/guest-lists";
 export function EventDetails({ id, now }: { id: number; now: number }) {
@@ -32,7 +32,7 @@ function Details({
   data: EventView;
   now: number;
 }) {
-  const state = useEvent(data, now, roster);
+  const state = useRegistrationActions(data, now, roster);
   const { event, waiting, setWaiting } = state;
   const left = Math.max(0, event.capacity - event.total);
   const [copied, setCopied] = useState("");
@@ -72,7 +72,7 @@ function Details({
             go={state.go}
             busy={state.busy}
             loading={roster.query.isPlaceholderData}
-            failed={roster.query.isError}
+            failed={roster.query.isError && !roster.query.data}
             waiting={waiting}
             setWaiting={setWaiting}
           />

@@ -1,6 +1,6 @@
 import { PAGINATION } from "@/constants/pagination";
 import { inspectorEnabled } from "@/features/database/access";
-import { positive } from "@/features/database/query";
+import { positive } from "@/features/database/inspector-params";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Database } from "lucide-react";

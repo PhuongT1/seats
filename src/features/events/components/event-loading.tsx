@@ -1,3 +1,4 @@
+import { RosterSkeleton } from "@/features/registrations/components/roster-skeleton";
 export default function EventLoading() {
   return (
     <div
@@ -32,13 +33,10 @@ export default function EventLoading() {
         </div>
         <div className="panel p-5 sm:p-7">
           <div className="mb-4 h-9 w-2/5 rounded bg-stone-100" />
-          <div className="grid gap-5 sm:grid-cols-2">
-            {Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <div className="size-10 rounded-full bg-stone-200" />
-                <div className="h-4 w-28 rounded bg-stone-100" />
-              </div>
-            ))}
+          <RosterSkeleton />
+          <div className="mt-3 flex items-center justify-between border-t pt-3">
+            <div className="h-4 w-20 rounded bg-stone-100" />
+            <div className="h-9 w-32 rounded-full bg-stone-100" />
           </div>
         </div>
       </div>

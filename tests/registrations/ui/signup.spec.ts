@@ -242,3 +242,45 @@ test("only the selected tab is requested and fresh pages are reused", async ({
     "?tab=waitlist&page=1&limit=4",
   ]);
 });
+
+test("a cold waitlist shows placeholders, cached rosters stay visible", async ({
+  page,
+}) => {
+  await page.goto("/events/2", { waitUntil: "networkidle" });
+  const roster = page.getByRole("region", { name: "Event roster" });
+  const skeleton = roster.getByRole("status", { name: "Loading roster" });
+  const release = await hold(page, "**/api/events/2?tab=waitlist*");
+  const top = () => roster.evaluate((el) => el.getBoundingClientRect().height);
+  const before = await top();
+  await roster.getByRole("tab", { name: /Waitlist/ }).click();
+  try {
+    await expect(skeleton).toBeVisible();
+    await expect(roster.getByText("No one is waiting.")).toHaveCount(0);
+    await expect(roster.getByRole("listitem")).toHaveCount(0);
+    await capture(page, "loading-roster");
+  } finally {
+    release();
+  }
+  await expect(roster.getByRole("listitem")).toHaveCount(2);
+  await expect(skeleton).toHaveCount(0);
+  expect(Math.abs((await top()) - before)).toBeLessThan(1);
+  await roster.getByRole("tab", { name: /Attendees/ }).click();
+  await expect(roster.getByRole("listitem")).toHaveCount(4);
+  await expect(skeleton).toHaveCount(0);
+});
+
+test("roster failure is recoverable without showing a false empty list", async ({
+  page,
+}) => {
+  await page.goto("/events/2", { waitUntil: "networkidle" });
+  const roster = page.getByRole("region", { name: "Event roster" });
+  await page.route("**/api/events/2?tab=waitlist*", (route) => route.abort(), {
+    times: 1,
+  });
+  await roster.getByRole("tab", { name: /Waitlist/ }).click();
+  await expect(roster.getByText("Roster unavailable.")).toBeVisible();
+  await expect(roster.getByText("No one is waiting.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(roster.getByRole("listitem")).toHaveCount(2);
+  await expect(roster.getByText("Roster unavailable.")).toHaveCount(0);
+});

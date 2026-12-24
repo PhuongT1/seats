@@ -12,12 +12,12 @@ import { useState } from "react";
 import { Modal } from "@/components/modal";
 import { EventCapacity } from "@/features/events/components/event-capacity";
 import type { Guest } from "@/features/events/event.types";
-import type { useEvent } from "../use-event";
+import type { useRegistrationActions } from "../use-registration-actions";
 export function Signup({
   state,
   left,
 }: {
-  state: ReturnType<typeof useEvent>;
+  state: ReturnType<typeof useRegistrationActions>;
   left: number;
 }) {
   const {

@@ -1,3 +1,4 @@
+import { RosterSkeleton } from "./roster-skeleton";
 import { ROSTER_TAB } from "@/constants/events";
 import { PAGINATION } from "@/constants/pagination";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -24,6 +25,9 @@ export function GuestLists({
   const { guests, total, capacity, pages } = event;
   const section = waiting ? ROSTER_TAB.WAITLIST : ROSTER_TAB.ATTENDEES;
   const going = Math.min(total, capacity);
+  const count = waiting ? total - going : going;
+  const remaining =
+    count - (pages[section] - PAGINATION.first) * PAGINATION.limit;
   const maxRows = Math.min(PAGINATION.limit, Math.max(2, going, total - going));
 
   return (
@@ -70,10 +74,18 @@ export function GuestLists({
             } as React.CSSProperties
           }
         >
-          <TabsContent className="mt-0" value={section}>
-            {loading || failed ? (
+          <TabsContent className="mt-0" aria-busy={loading} value={section}>
+            {loading ? (
+              <RosterSkeleton
+                rows={
+                  remaining > 0
+                    ? Math.min(PAGINATION.limit, remaining)
+                    : maxRows
+                }
+              />
+            ) : failed ? (
               <p role="status" className="muted py-6 text-center">
-                {failed ? "Roster unavailable." : "Loading roster…"}
+                Roster unavailable.
               </p>
             ) : (
               <Roster people={guests} waiting={waiting} />
@@ -84,7 +96,7 @@ export function GuestLists({
       <Pager
         label={section}
         size={PAGINATION.limit}
-        total={waiting ? total - going : going}
+        total={count}
         page={pages[section]}
         busy={busy}
         onPage={(page) => go(section, page)}
@@ -95,7 +107,7 @@ export function GuestLists({
 function Roster({ people, waiting }: { people: Guest[]; waiting: boolean }) {
   if (!people.length)
     return (
-      <p className="muted py-6 text-center">
+      <p className="muted grid min-h-[var(--mobile-height)] place-items-center text-center sm:min-h-[var(--desktop-height)]">
         {waiting ? "No one is waiting." : "No attendees yet."}
       </p>
     );
