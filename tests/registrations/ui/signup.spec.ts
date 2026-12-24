@@ -314,3 +314,55 @@ test("Enter validates, Clear form only discards input, Enter submits a valid boo
   expect(writes).toBe(1);
   await capture(page, "booking-actions");
 });
+
+test("cold page and guest search hide stale names, preserve FIFO tabs and restore on reload", async ({
+  page,
+}) => {
+  await page.goto("/events/1", { waitUntil: "networkidle" });
+  const roster = page.getByRole("region", { name: "Event roster" });
+  const skeleton = roster.getByRole("status", { name: "Loading roster" });
+  const search = roster.getByRole("searchbox");
+  const names = roster.getByRole("listitem");
+  const release = await hold(page, "**/api/events/1?tab=attendees&page=2*");
+  await roster.getByRole("button", { name: "Next attendees" }).click();
+  try {
+    await expect(skeleton).toBeVisible();
+    await expect(names).toHaveCount(0);
+    const selected = roster.getByRole("button", {
+      name: "attendees page 2 of 3",
+    });
+    await expect(selected).toHaveAttribute("aria-current", "page");
+    await expect(selected).toBeDisabled();
+    await capture(page, "cold-attendees");
+  } finally {
+    release();
+  }
+  await expect(names).toHaveCount(4);
+  await expect(roster.getByText("Mia Park")).toBeVisible();
+  await roster.getByRole("button", { name: "Previous attendees" }).click();
+  await expect(skeleton).toHaveCount(0);
+  await search.fill(" mia ");
+  const ready = await hold(page, "**/api/events/1?*q=mia*");
+  await search.press("Enter");
+  try {
+    await expect(skeleton).toBeVisible();
+    await expect(names).toHaveCount(0);
+  } finally {
+    ready();
+  }
+  await expect(names).toHaveCount(1);
+  await expect(names.first()).toContainText("Mia Park");
+  await expect(page).toHaveURL(/\?q=mia$/);
+  await page.reload();
+  await expect(search).toHaveValue("mia");
+  await expect(names).toHaveCount(1);
+  await expect(roster.getByText("1 match", { exact: true })).toBeVisible();
+  await capture(page, "guest-filter");
+  await roster.getByRole("tab", { name: /Waitlist/ }).click();
+  await expect(
+    roster.getByText("No matching names in this tab."),
+  ).toBeVisible();
+  await roster.getByRole("button", { name: "Clear search" }).click();
+  await expect(roster.getByText("No one is waiting.")).toBeVisible();
+  await expect(page).not.toHaveURL(/q=/);
+});

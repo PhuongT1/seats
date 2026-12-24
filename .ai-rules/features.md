@@ -37,3 +37,5 @@ Read the relevant route, schema, feature hook, service, store and nearest test b
 - Use patchedUrl for history changes. Cover Enter, clearing the last parameter, Back, reload, repeated searches and retained results under a delayed response. Do not enable actions on stale search cards.
 - Keep draft reset local. Confirm destructive actions against the specific registration and enforce ownership on the server. Test keyboard submission and busy controls.
 - Generate canonical links only from SITE_URL and public paths. Keep query state, private rows and ownership data out of metadata.
+
+- Rank registrations before applying public name filters. Never filter by email or apply a public filter to the private panel. Test global positions, filtered totals, missing cache entries, cached returns and reload with the same query.

@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "./ui/button";
 export interface PagerProps {
+  filtered?: boolean;
   label: string;
   page: number;
   total: number;
@@ -8,7 +9,15 @@ export interface PagerProps {
   busy: boolean;
   onPage: (value: number) => void;
 }
-export function Pager({ label, page, total, size, busy, onPage }: PagerProps) {
+export function Pager({
+  filtered,
+  label,
+  page,
+  total,
+  size,
+  busy,
+  onPage,
+}: PagerProps) {
   const pages = Math.max(1, Math.ceil(total / size));
   const first = Math.max(1, Math.min(page - 1, pages - 2));
   const numbers = Array.from(
@@ -16,6 +25,14 @@ export function Pager({ label, page, total, size, busy, onPage }: PagerProps) {
     (_, i) => first + i,
   );
   const start = total ? (page - 1) * size + 1 : 0;
+  const end = Math.min(page * size, total);
+  const range = start === end ? String(start) : start + "–" + end;
+  const summary =
+    filtered && total <= size
+      ? total + (total === 1 ? " match" : " matches")
+      : total
+        ? range + " of " + total + (filtered ? " matches" : "")
+        : "0 results";
   return (
     <nav
       aria-label={label}
@@ -26,15 +43,7 @@ export function Pager({ label, page, total, size, busy, onPage }: PagerProps) {
         role="status"
         className="text-center text-xs font-medium tabular-nums text-stone-600"
       >
-        {busy
-          ? "Loading…"
-          : total
-            ? (start === total
-                ? start
-                : start + "–" + Math.min(page * size, total)) +
-              " of " +
-              total
-            : "0 results"}
+        {busy ? "Loading…" : summary}
       </span>
       <div className="flex items-center gap-1">
         <Button

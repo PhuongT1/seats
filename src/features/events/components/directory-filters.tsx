@@ -1,4 +1,5 @@
-import { EventSearch } from "./event-search";
+import { SearchField } from "@/components/search-field";
+import { EVENT_LIMITS } from "@/constants/events";
 import { ArrowDownWideNarrow, FilterX } from "lucide-react";
 import { PERIOD, SORT, DEFAULT_FILTER, DATE_RANGE } from "@/constants/events";
 import type { DirectoryFilter } from "../paging";
@@ -15,7 +16,13 @@ export function DirectoryFilters({
 }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-      <EventSearch value={q ?? ""} onSearch={(term) => update({ q: term })} />
+      <SearchField
+        label="Search events"
+        placeholder="Search by event title"
+        maxLength={EVENT_LIMITS.title}
+        value={q ?? ""}
+        onSearch={(term) => update({ q: term })}
+      />
       <div className="flex rounded-full bg-[#eeefea] p-1">
         {Object.values(PERIOD).map((tab) => (
           <button

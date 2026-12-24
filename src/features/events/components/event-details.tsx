@@ -81,7 +81,11 @@ function Details({
             event={event}
             go={state.go}
             busy={state.busy}
-            loading={roster.query.isPlaceholderData}
+            loading={roster.query.isPending || roster.query.isPlaceholderData}
+            term={roster.q}
+            search={roster.search}
+            matches={roster.query.data?.pagination.total}
+            saving={state.pending !== null}
             failed={roster.query.isError && !roster.query.data}
             waiting={waiting}
             setWaiting={setWaiting}

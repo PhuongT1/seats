@@ -33,6 +33,7 @@ export default function EventLoading() {
         </div>
         <div className="panel p-5 sm:p-7">
           <div className="mb-4 h-9 w-2/5 rounded bg-stone-100" />
+          <div className="mb-2 h-11 rounded-full bg-stone-100" />
           <RosterSkeleton />
           <div className="mt-3 flex items-center justify-between border-t pt-3">
             <div className="h-4 w-20 rounded bg-stone-100" />

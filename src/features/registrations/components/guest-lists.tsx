@@ -1,3 +1,5 @@
+import { SearchField } from "@/components/search-field";
+import { GUEST_LIMITS } from "@/constants/registrations";
 import { RosterSkeleton } from "./roster-skeleton";
 import { ROSTER_TAB } from "@/constants/events";
 import { PAGINATION } from "@/constants/pagination";
@@ -11,6 +13,10 @@ export function GuestLists({
   busy,
   loading,
   failed,
+  term,
+  search,
+  matches,
+  saving,
   waiting,
   setWaiting,
 }: {
@@ -19,6 +25,10 @@ export function GuestLists({
   busy: boolean;
   loading: boolean;
   failed: boolean;
+  term?: string;
+  search: (term?: string) => void;
+  matches?: number;
+  saving: boolean;
   waiting: boolean;
   setWaiting: (v: boolean) => void;
 }) {
@@ -53,6 +63,7 @@ export function GuestLists({
             },
           ].map((tab) => (
             <TabsTrigger
+              disabled={saving}
               key={tab.id}
               value={tab.id}
               className="rounded-none border-b-2 border-transparent px-0 pb-3 font-bold data-[state=active]:border-accent data-[state=active]:shadow-none sm:text-base"
@@ -64,6 +75,16 @@ export function GuestLists({
             </TabsTrigger>
           ))}
         </TabsList>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <SearchField
+            label="Search guests"
+            placeholder="Search by name"
+            maxLength={GUEST_LIMITS.name}
+            value={term ?? ""}
+            onSearch={search}
+            disabled={saving}
+          />
+        </div>
         {/* Reserve the same row tracks for short pages and the empty tab. */}
         <div
           className="mt-2 min-h-[var(--mobile-height)] sm:min-h-[var(--desktop-height)]"
@@ -87,20 +108,33 @@ export function GuestLists({
               <p role="status" className="muted py-6 text-center">
                 Roster unavailable.
               </p>
+            ) : term && !guests.length ? (
+              <p className="muted py-6 text-center">
+                No matching names in this tab.
+              </p>
             ) : (
               <Roster people={guests} waiting={waiting} />
             )}
           </TabsContent>
         </div>
       </Tabs>
-      <Pager
-        label={section}
-        size={PAGINATION.limit}
-        total={count}
-        page={pages[section]}
-        busy={busy}
-        onPage={(page) => go(section, page)}
-      />
+      {failed ? (
+        <div aria-hidden className="mt-3 h-[49px]" />
+      ) : term && loading ? (
+        <div aria-hidden className="mt-3 h-[49px] border-t pt-3">
+          <div className="h-9 w-28 ml-auto rounded-full bg-stone-100 motion-safe:animate-pulse" />
+        </div>
+      ) : (
+        <Pager
+          filtered={Boolean(term)}
+          label={section}
+          size={PAGINATION.limit}
+          total={loading ? count : (matches ?? count)}
+          page={pages[section]}
+          busy={busy}
+          onPage={(page) => go(section, page)}
+        />
+      )}
     </section>
   );
 }

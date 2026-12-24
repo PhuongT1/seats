@@ -33,6 +33,7 @@ export function patchedUrl(href: string, patch: Patch) {
   url.search = (next ?? url.searchParams).toString();
   return url.href === href ? null : url;
 }
+export const PARAMS_CHANGED = "seats:params-changed";
 export function writeParams(
   patch: Patch,
   mode: "push" | "replace" = "replace",
@@ -41,4 +42,5 @@ export function writeParams(
   if (!url) return;
   if (mode === "push") window.history.pushState(null, "", url);
   else window.history.replaceState(null, "", url);
+  window.dispatchEvent(new Event(PARAMS_CHANGED));
 }

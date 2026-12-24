@@ -1,4 +1,4 @@
-import { useSearchParams } from "next/navigation";
+import { useUrlParams } from "@/lib/use-url-params";
 import { rosterView } from "../events/view-params";
 import { writeParams } from "@/lib/url-state";
 import {
@@ -15,8 +15,13 @@ import { eventKeys } from "../events/event.queries";
 import { rosterParams, type RosterPages } from "../events/paging";
 import type { EventView } from "../events/event.types";
 
-function rosterOptions(id: number, tab: keyof RosterPages, page: number) {
-  const params = rosterParams(tab, page);
+function rosterOptions(
+  id: number,
+  tab: keyof RosterPages,
+  page: number,
+  q?: string,
+) {
+  const params = rosterParams(tab, page, q);
   return queryOptions({
     queryKey: eventKeys.roster(id, params),
     queryFn: ({ signal }) => readEvent(id, params, signal),
@@ -28,7 +33,11 @@ function rosterOptions(id: number, tab: keyof RosterPages, page: number) {
 
 export function useRoster(id: number) {
   const client = useQueryClient();
-  const { pages, waiting, tab } = rosterView(useSearchParams());
+  const { pages, waiting, tab, q } = rosterView(useUrlParams());
+  function search(term?: string) {
+    if (term !== q)
+      writeParams({ q: term, page: null, otherPage: null }, "push");
+  }
   function setWaiting(next: boolean) {
     if (next === waiting) return;
     const target = next ? ROSTER_TAB.WAITLIST : ROSTER_TAB.ATTENDEES;
@@ -44,7 +53,10 @@ export function useRoster(id: number) {
     refetchOnWindowFocus: !writing,
     refetchOnReconnect: !writing,
   };
-  const query = useQuery({ ...rosterOptions(id, tab, pages[tab]), ...focus });
+  const query = useQuery({
+    ...rosterOptions(id, tab, pages[tab], q),
+    ...focus,
+  });
   const personalOptions = rosterOptions(
     id,
     ROSTER_TAB.PERSONAL,
@@ -69,7 +81,10 @@ export function useRoster(id: number) {
     personalTotal: own?.pagination.total ?? 0,
     pages: {
       ...pages,
-      [tab]: current.tab === tab ? current.pagination.page : pages[tab],
+      [tab]:
+        !query.isPlaceholderData && query.data && current.tab === tab
+          ? current.pagination.page
+          : pages[tab],
       personal: own?.pagination.page ?? pages.personal,
     },
   };
@@ -84,7 +99,7 @@ export function useRoster(id: number) {
   async function refresh(showWaitlist: boolean) {
     const target = showWaitlist ? ROSTER_TAB.WAITLIST : ROSTER_TAB.ATTENDEES;
     const results = await Promise.allSettled([
-      client.fetchQuery(rosterOptions(id, target, pages[target])),
+      client.fetchQuery(rosterOptions(id, target, pages[target], q)),
       client.fetchQuery(personalOptions),
     ]);
     if (results[0].status === "rejected" || results[1].status === "rejected")
@@ -99,6 +114,8 @@ export function useRoster(id: number) {
   }
   return {
     data,
+    q,
+    search,
     query,
     go,
     waiting,
@@ -106,6 +123,7 @@ export function useRoster(id: number) {
     refresh,
     retry,
     offline: query.isError || personal.isError,
-    changing: query.isPlaceholderData || personal.isPlaceholderData,
+    changing:
+      query.isPending || query.isPlaceholderData || personal.isPlaceholderData,
   };
 }

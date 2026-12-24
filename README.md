@@ -102,6 +102,8 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 
 **Search and navigation.** Press Enter or use the search icon to apply a trimmed title. Try `/?q=Clay`, reload, then clear the search. The address keeps other filters and drops the question mark when no parameters remain. Back restores prior searches. Repeating a search does not create a history entry. During a title change the previous cards remain visible but inactive while the new results load.
 
+**Find a guest.** Open Sunrise Hiking Club and search for Mia. The name filter covers every page in the selected tab. Switch tabs to look for the same name in the other list. The number beside each tab always reflects its full size. The footer counts matches and waitlist numbers retain their original positions. Clear the search to reset both lists to page one. Copy link shares the event without the search term.
+
 **Forms.** Enter submits the active form. Clear form discards a draft locally. Cancel registration requires confirmation and only applies to an existing booking owned by this browser before the event starts. Pending submissions lock conflicting actions.
 
 **Search engines.** Local runs need no configuration. For public hosting, set `SITE_URL` to the trusted public origin before building and at runtime. Event metadata uses the event title and a canonical URL without roster parameters. Filtered directory requests and runs without a public origin use noindex.
@@ -115,6 +117,8 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 **Data flow.** Offset paging supports direct page access. Very deep offsets can be expensive, and new events can shift page boundaries. The UI deduplicates by event ID. The directory and event page prefetch into a request-local QueryClient and hydrate React Query in the browser. Server reads call the backend services in process. Browser reads and writes use [frontend services](src/services) through query and mutation hooks. The tests check that hydration avoids an immediate second API read and that two browser sessions cannot share ownership data.
 
 **Rosters.** Public tabs show four people per page. This browser’s registrations have a separate four-row page so cancellation remains available outside the visible roster. Each page and its totals come from one repeatable-read snapshot. The server preloads attendees and, for returning browsers with an ownership cookie, the personal panel. The first visit to Waitlist loads it separately. Each tab remembers its own page. Queue positions use the global rank before filtering by browser. The count includes all pages. A later cancellation can move people between pages.
+
+**Find a guest.** Open Sunrise Hiking Club and search for Mia. The name filter covers every page in the selected tab. Switch tabs to look for the same name in the other list. The number beside each tab always reflects its full size. The footer counts matches and waitlist numbers retain their original positions. Clear the search to reset both lists to page one. Copy link shares the event without the search term.
 
 **Forms.** React Hook Form validates on submit and rechecks edits. The client converts a local start time to UTC and shares Zod rules with the server. The service validates every write independently. A failed post-write refresh preserves the receipt and hides stale counts until a successful read.
 
