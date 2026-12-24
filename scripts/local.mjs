@@ -6,6 +6,7 @@ import {
   readFileSync,
   writeFileSync,
   mkdtempSync,
+  rmdirSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
@@ -35,13 +36,15 @@ if (
 const { default: Postgres } = await import("embedded-postgres");
 const directory = testing
   ? mkdtempSync(resolve(tmpdir(), "seats-"))
-  : resolve("data");
+  : resolve("data", "local");
 mkdirSync(directory, { recursive: true });
 const databaseDir = resolve(directory, "pg17");
 const secret = resolve(directory, "key");
-if (!existsSync(secret))
+if (!testing && !existsSync(secret))
   writeFileSync(secret, randomBytes(24).toString("hex"), { mode: 0o600 });
-const password = readFileSync(secret, "utf8");
+const password = testing
+  ? randomBytes(24).toString("hex")
+  : readFileSync(secret, "utf8");
 const probe = createServer().listen(0, "127.0.0.1");
 await once(probe, "listening");
 const { port } = probe.address();
@@ -68,4 +71,5 @@ try {
   }
 } finally {
   await pg.stop();
+  if (testing && !existsSync(databaseDir)) rmdirSync(directory);
 }
