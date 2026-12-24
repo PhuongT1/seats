@@ -10,7 +10,7 @@ A small event signup app with a first-in, first-out waitlist. Organizers set a c
 
 ## Run
 
-From the repository root, choose one option. Both start with six upcoming events and one past event and persist their data independently.
+From the repository root, choose one option. Both start with nine upcoming events and one past event and persist their data independently.
 
 **Recommended for reviewers** — With Node.js 22.13+ or 24 LTS and npm on your machine, run this single command as a regular user. No separate install, database setup, Docker, API keys or environment files are needed. The first launch requires internet access. Tested on macOS with Node 22.23.1.
 
@@ -38,7 +38,7 @@ Use the same URL. The app waits for database readiness before migration and seed
 2. Register in a normal window. Open the link in a private window and use a different email. The second person sees **Waitlist #1**.
 3. Cancel the first registration. In the private window the second person becomes **Confirmed** on the next refresh, within about ten seconds while visible. The change is committed immediately on the server.
 
-**Check the archive.** Open [Past](docs/past.png) to find Sunset Sketch Club. An event moves there when the server clock reaches its start time. There is no end time in the brief. The attendee list stays visible while signup and cancellation close. Existing embedded databases containing the original Sunrise Hiking Club seed gain the archive example on the next startup.
+**Check the archive.** Open [Past](docs/past.png) to find Sunset Sketch Club. An event moves there when the server clock reaches its start time. There is no end time in the brief. The attendee list stays visible while signup and cancellation close. Existing embedded databases containing the original Sunrise Hiking Club seed gain any missing archive and second-page examples on the next startup.
 
 Sample attendees belong to no real browser. Create your own registration to try cancellation. The cover picker is the optional extra. Distinct artwork makes events easier to recognize without adding uploads or external storage.
 
@@ -96,11 +96,11 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 - Anyone can create or view events. Names are public. Emails are trimmed, lowercased, unique within an event and excluded from responses. Cancellation permits rejoining at the end.
 - A random 30-day HttpOnly, SameSite cookie identifies a browser profile. The database stores its digest. Everyone sharing the profile can cancel its registrations. Clearing cookies or changing devices loses access. Email ownership is unverified.
 - Times are entered and shown in the viewer's local timezone and stored as PostgreSQL timestamps with time zone. Registration and cancellation close when the event starts. Capacity is a whole number from 1 to 10,000.
-- No organizer accounts, editing, notifications or cross-device recovery. Before public deployment I would prioritize verified email links, organizer permissions, abuse controls, HTTPS, managed secrets and retention limits. This submission is intended for local use.
+- No organizer accounts, editing, email notifications or cross-device recovery. Before public deployment I would prioritize verified email links, organizer permissions, abuse controls, HTTPS, managed secrets and retention limits. This submission is intended for local use.
 
 ### Lists and validation
 
-**Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Soonest orders by start time and then ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The directory returns at most six cards. Its initial page is server-rendered and React Query caches pages separately by filter and sort.
+**Discovery.** Upcoming defaults to Newest (descending event ID, a proxy for insertion order). Soonest orders by start time and then ID. Past shows the most recent start first. Each request reads one extra record to decide whether to show Load more. The directory returns at most six cards per request. Scroll near the end to fetch the next page automatically, or activate **Load more** by keyboard. The button disappears once the server returns a null cursor. React Query Devtools opens from the lower left in development. Its initial page is server-rendered and React Query caches pages separately by filter and sort.
 
 **Data flow.** The directory and event page prefetch into a request-local QueryClient and hydrate React Query in the browser. Server reads call the backend services in process. Browser reads and writes use [frontend services](src/services) through query and mutation hooks. The tests check that hydration avoids an immediate second API read and that two browser sessions cannot share ownership data.
 
@@ -112,10 +112,11 @@ For a dedicated, already migrated PostgreSQL instance, copy [.env.example](.env.
 
 [Contributor guide and test matrix](CONTRIBUTING.md) · [Response codes and migration notes](docs/api.md) · [AI instructions](AGENTS.md)
 
-The five endpoints now return `{ success: true, code, data }` or `{ success: false, code, message, fields? }`. Clients using the prototype's bare responses must read `data` on success.
+The five event endpoints and local inspector endpoint return `{ success: true, code, data }` or `{ success: false, code, message, fields? }`. Clients using the prototype's bare responses must read `data` on success.
 
 | Method and path | Result |
 | --- | --- |
+| GET /api/database/rows?event=2&page=1 | Local embedded development only, six registration rows at most |
 | GET /api/events | Six summaries at most, with items and nextCursor |
 | POST /api/events | Create from title, startsAt (UTC ISO string), capacity and optional cover (0–5) |
 | GET /api/events/:id | Event, totals, public and personal roster pages |
@@ -148,4 +149,4 @@ I used Codex for implementation, tests and documentation. Three decisions change
 
 **What was checked.** I compared the proposed submission with the original PDF, especially the distinction between AI-generated changes and personal review. The automated and Chrome checks above were run by Codex. During the prototype, server tests passed despite a broken browser script. Opening the actual page exposed the error. The revised app was also checked through Chrome after the production build.
 
-**Time.** Approximately 70 minutes of AI-assisted implementation, verification and documentation across multiple work sessions, excluding gaps between them and any subsequent personal review.
+**Time.** The first implementation and checks took roughly 70 minutes. Including subsequent review and changes, the Git history spans about 2 hours and 25 minutes from first commit to final verification. This is elapsed time, including gaps. I did not track active minutes separately.
