@@ -22,7 +22,7 @@ it("shows the correct event and private-field-free queue across inspector pages"
   await Promise.all(
     Array.from({ length: 21 }, (_, i) => join(id, "Guest" + i)),
   );
-  const snapshot = await inspectDatabase(id, 4);
+  const snapshot = await inspectDatabase(id, 6);
   expect(new Set(snapshot.tables.map((c) => c.tableName))).toEqual(
     new Set(inspectorTables),
   );
@@ -33,8 +33,8 @@ it("shows the correct event and private-field-free queue across inspector pages"
   });
   if (!snapshot.details) throw new Error("Missing rows");
   expect(snapshot.details.total).toBe(21);
-  expect(snapshot.details.rows).toHaveLength(3);
-  expect(snapshot.details.rows[0]).toMatchObject({ eventId: id, position: 18 });
+  expect(snapshot.details.rows).toHaveLength(1);
+  expect(snapshot.details.rows[0]).toMatchObject({ eventId: id, position: 20 });
   expect(Object.keys(snapshot.details.rows[0]).sort()).toEqual([
     "createdAt",
     "eventId",
@@ -52,9 +52,9 @@ it("bounds the explorer event picker and resolves a direct event link", async ()
   const view = await inspectDatabase(id, 1);
   expect(view.selected?.id).toBe(id);
   expect(view.eventPage).toBeGreaterThan(1);
-  expect(view.events.length).toBeLessThanOrEqual(20);
+  expect(view.events.length).toBeLessThanOrEqual(4);
   const first = await inspectDatabase(undefined, 1, 1);
-  expect(first.events).toHaveLength(20);
+  expect(first.events).toHaveLength(4);
   expect(first.events.some((row) => row.id === id)).toBe(false);
 });
 

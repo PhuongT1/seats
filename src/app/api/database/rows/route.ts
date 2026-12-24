@@ -4,14 +4,13 @@ import { inspectRows } from "@/features/database/inspector";
 import { FAILURE, SUCCESS } from "@/constants/http";
 import { AppError } from "@/lib/app-error";
 import { respond } from "@/lib/http/server";
-import { PAGE_SIZE, PAGINATION } from "@/constants/pagination";
-import { parseParams, pageNumber, pageLimit } from "@/lib/http/pagination";
+
+import { parseParams, pagingFields } from "@/lib/http/pagination";
 import { idSchema } from "@/lib/schemas";
 
 const input = z.strictObject({
   event: idSchema,
-  page: pageNumber.default(PAGINATION.first),
-  limit: pageLimit.default(PAGE_SIZE.inspectorRows),
+  ...pagingFields,
 });
 export function GET(request: Request) {
   return respond(SUCCESS.INSPECTOR_ROWS, async () => {

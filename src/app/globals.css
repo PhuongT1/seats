@@ -50,7 +50,20 @@
     text-wrap: balance;
   }
 }
+@keyframes reveal-card {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
 @layer components {
+  .event-grid {
+    @apply grid gap-5 sm:grid-cols-2 min-[1200px]:grid-cols-4;
+  }
+  .event-grid > a {
+    animation: reveal-card 220ms ease-out;
+  }
+
   .wrap {
     @apply mx-auto w-[91%] max-w-[1160px];
   }

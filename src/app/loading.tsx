@@ -4,11 +4,15 @@ export default function Loading() {
     <>
       <div
         aria-hidden
-        className="mb-8 flex flex-wrap items-center justify-between gap-4"
+        className="mb-5 flex flex-wrap items-center justify-between gap-2"
       >
-        <div className="h-[1.25em] w-[7em] max-w-full rounded-xl bg-stone-200 text-[clamp(2.25rem,4vw,3.25rem)]" />
-        <div className="h-11 w-72 max-w-full rounded-full bg-stone-200" />
+        <div className="h-[1.25em] w-[6.6em] max-w-full rounded-xl bg-stone-200 text-[clamp(1.3125rem,6.7vw,3.25rem)]" />
+        <div className="h-11 w-28 sm:w-36 max-w-full rounded-full bg-stone-200" />
       </div>
+      <div
+        aria-hidden
+        className="mb-5 h-11 w-72 max-w-full rounded-full bg-stone-200"
+      />
       <CardSkeletons />
     </>
   );

@@ -22,10 +22,10 @@ export function QueryProvider({ children }: { children: ReactNode }) {
       {children}
       <Toaster position="top-center" richColors closeButton />
       {process.env.NODE_ENV === "development" && (
-        <ReactQueryDevtools
-          initialIsOpen={false}
-          buttonPosition="bottom-left"
-        />
+        <footer className="wrap flex items-center gap-3 pb-5 text-xs text-stone-500">
+          <ReactQueryDevtools initialIsOpen={false} buttonPosition="relative" />
+          React Query Devtools
+        </footer>
       )}
     </QueryClientProvider>
   );

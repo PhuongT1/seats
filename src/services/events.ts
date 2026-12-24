@@ -1,4 +1,4 @@
-import { PAGE_SIZE } from "@/constants/pagination";
+import { PAGINATION } from "@/constants/pagination";
 import { PATHS, ROSTER_TAB } from "@/constants/events";
 import { SUCCESS, METHOD } from "@/constants/http";
 import { z } from "zod";
@@ -45,7 +45,7 @@ export function readDirectory(
 ) {
   const params = new URLSearchParams(filter);
   params.set("page", String(page));
-  params.set("limit", String(PAGE_SIZE.directory));
+  params.set("limit", String(PAGINATION.limit));
   return request<DirectoryPage>({
     method: METHOD.GET,
     path: PATHS.events + "?" + params,
@@ -53,7 +53,7 @@ export function readDirectory(
     schema: z.object({
       items: summary.array(),
       page: z.literal(page),
-      limit: z.literal(PAGE_SIZE.directory),
+      limit: z.literal(PAGINATION.limit),
       nextPage: z.literal(page + 1).nullable(),
     }),
     signal,

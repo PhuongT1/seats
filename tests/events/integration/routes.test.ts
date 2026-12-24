@@ -120,13 +120,13 @@ it("paginates by creation ID, keeps equal start times stable, and rejects ambigu
     );
   const { data } = await (await get("")).json();
   expect(data.items.map((e: { id: number }) => e.id)).toEqual(
-    ids.slice(2).reverse(),
+    ids.slice(-4).reverse(),
   );
-  const next = await (await get("page=" + data.nextPage + "&limit=6")).json();
-  expect(next.data.items.slice(0, 2).map((e: { id: number }) => e.id)).toEqual(
-    ids.slice(0, 2).reverse(),
+  const next = await (await get("page=" + data.nextPage + "&limit=4")).json();
+  expect(next.data.items.map((e: { id: number }) => e.id)).toEqual(
+    ids.slice(0, 4).reverse(),
   );
-  expect(data).toMatchObject({ page: 1, limit: 6, nextPage: 2 });
+  expect(data).toMatchObject({ page: 1, limit: 4, nextPage: 2 });
   const small = await (await get("page=2&limit=3")).json();
   expect(small.data.items.map((e: { id: number }) => e.id)).toEqual(
     ids.slice(2, 5).reverse(),

@@ -20,7 +20,7 @@ test("directory and archived event", async ({ page }) => {
     page.getByRole("heading", { name: "Registration closed" }),
   ).toBeVisible();
   await expect(page.getByRole("textbox")).toHaveCount(0);
-  await expect(page.locator("ol li")).toHaveCount(6);
+  await expect(page.locator("ol li")).toHaveCount(4);
 });
 test("opaque create dialog, invalid date, pending and successful create", async ({
   page,
@@ -94,16 +94,16 @@ test("newest first, bounded loading and chronological sorting", async ({
   await oneSeat(page);
   await page.goto("/");
   await expect(page.locator("main h2").first()).toHaveText("Open studio");
-  await expect(page.locator("main h2")).toHaveCount(6);
+  await expect(page.locator("main h2")).toHaveCount(4);
   await expect(page.getByRole("button", { name: "Load more" })).toBeVisible();
-  const release = await hold(page, "**/api/events?*page=2&limit=6");
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const release = await hold(page, "**/api/events?*page=2&limit=4");
+  await page.getByRole("button", { name: "Load more" }).click();
   try {
     await pending(page, "Loading events…");
   } finally {
     release();
   }
-  await expect(page.locator("main h2").nth(6)).toBeVisible();
+  await expect(page.locator("main h2").nth(4)).toBeVisible();
   await page.getByLabel("Sort events").selectOption("Soonest");
   await expect(page.locator("main h2").first()).toHaveText(
     "Sunrise Hiking Club",
@@ -121,6 +121,9 @@ test("small phones keep navigation and the inspector inside the viewport", async
   ]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Create event" }),
+    ).toHaveCount(path === "/" ? 1 : 0);
     await capture(page, "small-" + name);
   }
 });
@@ -148,7 +151,7 @@ test("server hydration avoids duplicate API reads and an empty archive is recove
         json: {
           success: true,
           code: "EVENTS_LISTED",
-          data: { items: [], page: 1, limit: 6, nextPage: null },
+          data: { items: [], page: 1, limit: 4, nextPage: null },
         },
       }),
     { times: 1 },
@@ -166,14 +169,14 @@ test("keyboard load more recovers after a rejected request", async ({
   });
   await page.goto("/");
   const more = page.getByRole("button", { name: "Load more" });
-  await page.route("**/api/events?*page=2&limit=6", (r) => r.abort(), {
+  await page.route("**/api/events?*page=2&limit=4", (r) => r.abort(), {
     times: 1,
   });
   await more.focus();
   await more.press("Enter");
-  await expect(page.locator("main h2")).toHaveCount(6);
+  await expect(page.locator("main h2")).toHaveCount(4);
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.locator("main h2").nth(6)).toBeVisible();
+  await expect(page.locator("main h2").nth(4)).toBeVisible();
 });
 test("logo, cover choices, close and query devtools", async ({ page }) => {
   await page.goto("/events/3");
@@ -196,6 +199,11 @@ test("logo, cover choices, close and query devtools", async ({ page }) => {
     await expect(choice).toHaveAttribute("aria-pressed", "true");
   }
   await modal.getByRole("button", { name: "Close" }).click();
+  await expect(
+    page
+      .getByRole("contentinfo")
+      .getByRole("button", { name: /Open Tanstack query devtools/i }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: /Open Tanstack query devtools/i })
     .click();
@@ -206,4 +214,39 @@ test("logo, cover choices, close and query devtools", async ({ page }) => {
     .getByRole("button", { name: /Close tanstack query devtools/i })
     .first()
     .click();
+});
+
+test("first load is explicit, then scrolling appends a single page", async ({
+  page,
+}) => {
+  await page.setViewportSize({
+    width: page.viewportSize()!.width,
+    height: 600,
+  });
+  for (let i = 0; i < 3; i++) {
+    const response = await page.request.post("/api/events", {
+      data: {
+        title: "Workshop " + i,
+        capacity: 5,
+        startsAt: "2099-04-10T10:00:00.000Z",
+      },
+    });
+    expect(response.status()).toBe(201);
+  }
+  const reads: string[] = [];
+  page.on("request", (req) => {
+    const url = new URL(req.url());
+    if (url.pathname === "/api/events")
+      reads.push(url.searchParams.get("page") ?? "");
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const more = page.getByRole("button", { name: "Load more" });
+  await more.scrollIntoViewIfNeeded();
+  await expect(page.locator("main h2")).toHaveCount(4);
+  await more.click();
+  await expect(page.locator("main h2")).toHaveCount(8);
+  await expect(more).toBeEnabled();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator("main h2").nth(8)).toBeVisible();
+  expect(reads).toEqual(["2", "3"]);
 });

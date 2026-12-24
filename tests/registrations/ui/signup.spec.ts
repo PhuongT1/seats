@@ -112,7 +112,7 @@ test("Morning Run Club keeps its roster and pager stable", async ({ page }) => {
     panel.evaluate((el) => el.getBoundingClientRect().height);
   const top = () =>
     next.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-  await expect(panel.getByRole("listitem")).toHaveCount(12);
+  await expect(panel.getByRole("listitem")).toHaveCount(4);
   const before = await height(),
     y = await top();
   await next.click();
@@ -150,7 +150,8 @@ test("roster paging", async ({ page }) => {
   await page.getByLabel("Sort events").selectOption("Soonest");
   await page.getByRole("link", { name: /Type in Motion/ }).click();
   await page.getByRole("button", { name: "Next attendees" }).click();
-  await expect(page.locator("ol li")).toHaveCount(2);
+  await expect(page.getByText("5–8 of 14")).toBeVisible();
+  await expect(page.locator("ol li")).toHaveCount(4);
   await capture(page, "roster-page");
 });
 test("invalid signup focuses the first field", async ({ page }) => {
@@ -168,7 +169,9 @@ test("single, empty and multi-page rosters keep accessible navigation", async ({
 }) => {
   await page.goto("/events/5");
   const roster = page.getByRole("region", { name: "Event roster" });
-  await expect(roster.getByText("1–12 of 12")).toBeVisible();
+  await expect(roster.getByText("1–4 of 12")).toBeVisible();
+  await roster.getByRole("button", { name: "attendees page 3 of 3" }).click();
+  await expect(roster.getByText("9–12 of 12")).toBeVisible();
   await expect(
     roster.getByRole("button", { name: "Next attendees" }),
   ).toBeDisabled();
@@ -178,10 +181,10 @@ test("single, empty and multi-page rosters keep accessible navigation", async ({
     roster.getByRole("button", { name: "Previous waitlist" }),
   ).toBeDisabled();
   await page.goto("/events/6");
-  await roster.getByRole("button", { name: "attendees page 2 of 2" }).click();
-  await expect(roster.getByText("13–16 of 16")).toBeVisible();
+  await roster.getByRole("button", { name: "attendees page 2 of 4" }).click();
+  await expect(roster.getByText("5–8 of 16")).toBeVisible();
   await roster.getByRole("button", { name: "Previous attendees" }).click();
-  await expect(roster.getByText("1–12 of 16")).toBeVisible();
+  await expect(roster.getByText("1–4 of 16")).toBeVisible();
 });
 test("personal and waitlist paging, keeping a spot and canceling a waiting guest", async ({
   page,
@@ -204,9 +207,9 @@ test("personal and waitlist paging, keeping a spot and canceling a waiting guest
   await expect(mine.getByText("1–4 of 14")).toBeVisible();
   await page.getByRole("tab", { name: /Waitlist/ }).click();
   await page.getByRole("button", { name: "Next waitlist" }).click();
-  await expect(page.getByText("13 of 13")).toBeVisible();
+  await expect(page.getByText("5–8 of 13")).toBeVisible();
   await page.getByRole("button", { name: "Previous waitlist" }).click();
-  await expect(page.getByText("1–12 of 13")).toBeVisible();
+  await expect(page.getByText("1–4 of 13")).toBeVisible();
   const cancel = page
     .getByRole("button", { name: "Cancel registration" })
     .nth(1);
@@ -226,16 +229,16 @@ test("only the selected tab is requested and fresh pages are reused", async ({
   });
   await page.goto("/events/6", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Next attendees" }).click();
-  await expect(page.getByText("13–16 of 16")).toBeVisible();
-  expect(reads).toEqual(["?tab=attendees&page=2&limit=12"]);
+  await expect(page.getByText("5–8 of 16")).toBeVisible();
+  expect(reads).toEqual(["?tab=attendees&page=2&limit=4"]);
   await page.getByRole("tab", { name: /Waitlist/ }).click();
   await expect(page.getByText("No one is waiting.")).toBeVisible();
   await page.getByRole("tab", { name: /Attendees/ }).click();
-  await expect(page.getByText("13–16 of 16")).toBeVisible();
+  await expect(page.getByText("5–8 of 16")).toBeVisible();
   await page.getByRole("button", { name: "Previous attendees" }).click();
-  await expect(page.getByText("1–12 of 16")).toBeVisible();
+  await expect(page.getByText("1–4 of 16")).toBeVisible();
   expect(reads).toEqual([
-    "?tab=attendees&page=2&limit=12",
-    "?tab=waitlist&page=1&limit=12",
+    "?tab=attendees&page=2&limit=4",
+    "?tab=waitlist&page=1&limit=4",
   ]);
 });

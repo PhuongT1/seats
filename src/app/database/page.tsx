@@ -1,3 +1,4 @@
+import { PAGINATION } from "@/constants/pagination";
 import { inspectorEnabled } from "@/features/database/access";
 import { positive } from "@/features/database/query";
 import { notFound } from "next/navigation";
@@ -19,8 +20,8 @@ export default async function DatabasePage({
   const query = await searchParams;
   const { tables, ...related } = await inspectDatabase(
     positive(query.event),
-    1,
-    positive(query.eventPage) ?? 1,
+    PAGINATION.first,
+    positive(query.eventPage) ?? PAGINATION.first,
   );
   return (
     <div className="space-y-7">

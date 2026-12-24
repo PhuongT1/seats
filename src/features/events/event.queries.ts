@@ -2,13 +2,13 @@ import type { DirectoryFilter, RosterQuery } from "./paging";
 import type { DirectoryPage } from "./event.types";
 import { PERIOD, SORT } from "@/constants/events";
 
-import { PAGINATION, PAGE_SIZE } from "@/constants/pagination";
+import { PAGINATION } from "@/constants/pagination";
 const directoryRoot = ["directory"] as const;
 const rosterRoot = (id: number) => ["roster", id] as const;
 export const eventKeys = {
   directoryRoot,
   directory: (filter: DirectoryFilter) =>
-    [...directoryRoot, filter, PAGE_SIZE.directory] as const,
+    [...directoryRoot, filter, PAGINATION.limit] as const,
   rosterRoot,
   roster: (id: number, params: RosterQuery) =>
     [...rosterRoot(id), params] as const,

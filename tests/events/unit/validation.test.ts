@@ -1,9 +1,6 @@
+import { pageWindow } from "@/lib/page-window";
 import { expect, it } from "vitest";
-import {
-  pageStart,
-  directorySchema,
-  rosterSchema,
-} from "@/features/events/paging";
+import { directorySchema, rosterSchema } from "@/features/events/paging";
 import { eventFormSchema } from "@/features/events/event.schema";
 import { eventSchema } from "@/features/events/event.schema";
 const event = {
@@ -21,16 +18,18 @@ it("rejects impossible capacities and past starts", () => {
     expect(eventSchema.safeParse({ ...event, ...invalid }).success).toBe(false);
 });
 it("limits page parameters and clamps a page after a cancellation", () => {
-  expect(pageStart(0, 5, 12)).toBe(0);
-  expect(pageStart(13, 2, 12)).toBe(12);
-  expect(pageStart(12, 2, 12)).toBe(0);
+  expect(pageWindow(0, 5, 12).skip).toBe(0);
+  expect(pageWindow(13, 2, 12).skip).toBe(12);
+  expect(pageWindow(12, 2, 12).skip).toBe(0);
   for (const value of ["0", "-1", "2.5", "1e5", "2147483648"]) {
     expect(directorySchema.safeParse({ page: value }).success).toBe(false);
     expect(
       rosterSchema.safeParse({ tab: "waitlist", page: value }).success,
     ).toBe(false);
   }
-  expect(directorySchema.parse({})).toMatchObject({ page: 1, limit: 6 });
+  expect(directorySchema.parse({})).toMatchObject({ page: 1, limit: 4 });
+  for (const tab of ["attendees", "waitlist", "personal"])
+    expect(rosterSchema.parse({ tab })).toEqual({ tab, page: 1, limit: 4 });
   expect(directorySchema.safeParse({ limit: "51" }).success).toBe(false);
   expect(directorySchema.safeParse({ limit: 10000 }).success).toBe(false);
 });

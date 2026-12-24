@@ -20,7 +20,7 @@ export function EventCard({
     <Link
       prefetch={false}
       href={PATHS.event(id)}
-      className="panel group overflow-hidden transition hover:-translate-y-1 hover:shadow-lg"
+      className="panel group flex min-w-0 flex-col overflow-hidden transition hover:-translate-y-1 hover:shadow-lg"
     >
       <div className="relative aspect-[1.94] overflow-hidden">
         <Cover
@@ -36,9 +36,9 @@ export function EventCard({
           </strong>
         </div>
       </div>
-      <div className="p-5 sm:p-6">
+      <div className="flex flex-1 flex-col p-4">
         <div className="mb-2 flex items-start justify-between gap-2">
-          <h2 className="text-[23px] font-bold leading-tight tracking-[-.04em]">
+          <h2 className="text-xl font-bold leading-tight tracking-[-.04em]">
             {title}
           </h2>
           <ArrowUpRight
@@ -47,12 +47,14 @@ export function EventCard({
           />
         </div>
         <Time iso={startsAt} />
-        <EventCapacity
-          capacity={capacity}
-          total={total}
-          closed={closed}
-          compact
-        />{" "}
+        <div className="mt-auto">
+          <EventCapacity
+            capacity={capacity}
+            total={total}
+            closed={closed}
+            compact
+          />
+        </div>
       </div>
     </Link>
   );

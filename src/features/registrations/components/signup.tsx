@@ -1,4 +1,4 @@
-import { PAGE_SIZE } from "@/constants/pagination";
+import { PAGINATION } from "@/constants/pagination";
 import { PendingButton } from "@/components/pending-button";
 import { ACTION, GUEST_LIMITS } from "@/constants/registrations";
 import { Button } from "@/components/ui/button";
@@ -164,12 +164,12 @@ export function Signup({
             )}
           </div>
         ))}
-      {!state.staleAfterWrite && event.personalTotal > PAGE_SIZE.personal && (
+      {!state.staleAfterWrite && event.personalTotal > PAGINATION.limit && (
         <Pager
           label="your registrations"
           page={event.pages.personal}
           total={event.personalTotal}
-          size={PAGE_SIZE.personal}
+          size={PAGINATION.limit}
           busy={busy}
           onPage={(page) => state.go("personal", page)}
         />

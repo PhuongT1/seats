@@ -4,8 +4,12 @@ const integer = z
   .string()
   .regex(/^[1-9]\d*$/)
   .transform(Number);
-export const pageNumber = integer.pipe(z.int().max(PAGINATION.maxPage));
-export const pageLimit = integer.pipe(z.int().max(PAGINATION.maxLimit));
+export const pagingFields = {
+  page: integer.pipe(z.int().max(PAGINATION.maxPage)).default(PAGINATION.first),
+  limit: integer
+    .pipe(z.int().max(PAGINATION.maxLimit))
+    .default(PAGINATION.limit),
+};
 export function parseParams(request: Request) {
   const params = new URL(request.url).searchParams;
   return Object.fromEntries(

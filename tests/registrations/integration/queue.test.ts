@@ -35,12 +35,10 @@ describe("PostgreSQL queue", () => {
     expect(first.total).toBe(20);
     expect(first.guests).toHaveLength(1);
     expect((await getEvent(id, null, { tab: "waitlist" })).guests).toHaveLength(
-      12,
+      4,
     );
     const second = await getEvent(id, null, { tab: "waitlist", page: "2" });
-    expect(second.guests.map((g) => g.position)).toEqual([
-      13, 14, 15, 16, 17, 18, 19,
-    ]);
+    expect(second.guests.map((g) => g.position)).toEqual([5, 6, 7, 8]);
   });
   it("closes gaps, promotes FIFO and places rejoining attendees last", async () => {
     const id = await setup();
@@ -137,7 +135,7 @@ it("keeps personal registrations accessible beyond the public page and recalcula
   const next = await getEvent(id, owner, { tab: "personal", page: "2" });
   expect(next.guests[0].position).toBe(16);
   expect(
-    (await getEvent(id, owner, { tab: "waitlist", page: "2" })).guests.at(-1),
+    (await getEvent(id, owner, { tab: "waitlist", page: "4" })).guests.at(-1),
   ).toEqual(next.guests[0]);
   expect(JSON.stringify(next)).not.toContain(owner);
 });

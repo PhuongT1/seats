@@ -18,7 +18,7 @@ export function CreateEvent() {
   return (
     <>
       <Button
-        className="max-[359px]:gap-1 max-[359px]:px-3"
+        className="max-[359px]:px-2 max-[359px]:text-xs max-sm:px-3 max-sm:gap-1 max-sm:text-[13px]"
         onClick={() => setOpen(true)}
       >
         <Plus size={18} />

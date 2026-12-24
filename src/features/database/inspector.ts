@@ -1,10 +1,10 @@
-import { PAGE_SIZE } from "@/constants/pagination";
+import { PAGINATION } from "@/constants/pagination";
 import { INSPECTOR_RELATIONS } from "@/constants/database";
 import { Prisma } from "@prisma/client";
 import { db } from "../../lib/db";
 import { waitlistPosition } from "../registrations/domain/queue";
 
-import { pageWindow } from "./query";
+import { pageWindow } from "@/lib/page-window";
 
 type RelationEnd = {
   [K in Prisma.ModelName]: {
@@ -49,7 +49,7 @@ export async function inspectDatabase(
         eventCount,
         rank === undefined
           ? eventPage
-          : Math.floor(rank / PAGE_SIZE.inspector) + 1,
+          : Math.floor(rank / PAGINATION.limit) + 1,
       );
       const events = await tx.event.findMany({
         orderBy: { id: "asc" },
@@ -96,7 +96,7 @@ async function readRows(
   capacity: number,
   total: number,
   page: number,
-  limit: number = PAGE_SIZE.inspectorRows,
+  limit: number = PAGINATION.limit,
 ) {
   const { current, skip, take, pages } = pageWindow(total, page, limit);
   const rows = await tx.registration.findMany({

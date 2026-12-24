@@ -1,5 +1,5 @@
 import { ROSTER_TAB } from "@/constants/events";
-import { PAGE_SIZE } from "@/constants/pagination";
+import { PAGINATION } from "@/constants/pagination";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Pager } from "@/components/pager";
 import type { RosterPages } from "@/features/events/paging";
@@ -24,7 +24,7 @@ export function GuestLists({
   const { guests, total, capacity, pages } = event;
   const section = waiting ? ROSTER_TAB.WAITLIST : ROSTER_TAB.ATTENDEES;
   const going = Math.min(total, capacity);
-  const maxRows = Math.min(PAGE_SIZE.roster, Math.max(2, going, total - going));
+  const maxRows = Math.min(PAGINATION.limit, Math.max(2, going, total - going));
 
   return (
     <section aria-label="Event roster" className="panel min-w-0 p-5 sm:p-7">
@@ -83,7 +83,7 @@ export function GuestLists({
       </Tabs>
       <Pager
         label={section}
-        size={PAGE_SIZE.roster}
+        size={PAGINATION.limit}
         total={waiting ? total - going : going}
         page={pages[section]}
         busy={busy}

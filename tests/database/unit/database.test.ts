@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { positive, pageWindow } from "@/features/database/query";
+import { pageWindow } from "@/lib/page-window";
+import { positive } from "@/features/database/query";
 
 it("rejects invalid event and page parameters", () => {
   for (const value of [
@@ -16,6 +17,6 @@ it("rejects invalid event and page parameters", () => {
 });
 it("keeps the inspector on a valid page even after the last row disappears", () => {
   expect(pageWindow(0, 2)).toMatchObject({ current: 1, pages: 1, skip: 0 });
-  expect(pageWindow(21, 3)).toMatchObject({ current: 2, pages: 2, skip: 20 });
-  expect(pageWindow(20, 2)).toMatchObject({ current: 1, skip: 0 });
+  expect(pageWindow(5, 3)).toMatchObject({ current: 2, pages: 2, skip: 4 });
+  expect(pageWindow(4, 2)).toMatchObject({ current: 1, skip: 0 });
 });

@@ -1,7 +1,8 @@
 import type { Prisma } from "@prisma/client";
 import { ROSTER_TAB } from "@/constants/events";
 import { waitlistPosition } from "../../registrations/domain/queue";
-import { pageStart, type RosterQuery } from "../paging";
+import { pageWindow } from "@/lib/page-window";
+import type { RosterQuery } from "../paging";
 
 export async function readRoster(
   tx: Prisma.TransactionClient,
@@ -16,7 +17,7 @@ export async function readRoster(
     const count = owner
       ? await tx.registration.count({ where: { eventId, ownerHash: owner } })
       : 0;
-    const skip = pageStart(count, page, limit);
+    const { skip, current } = pageWindow(count, page, limit);
     // Rank before filtering by browser to preserve the global FIFO position.
     const rows = count
       ? await tx.$queryRaw<{ id: number; name: string; ordinal: number }[]>`
@@ -29,7 +30,7 @@ export async function readRoster(
       tab,
       total,
       count,
-      page: skip / limit + 1,
+      page: current,
       limit,
       guests: rows.map(({ id, name, ordinal }) => ({
         id,
@@ -41,7 +42,7 @@ export async function readRoster(
   }
   const waiting = tab === ROSTER_TAB.WAITLIST;
   const count = waiting ? total - confirmed : confirmed;
-  const offset = pageStart(count, page, limit);
+  const { skip: offset, current } = pageWindow(count, page, limit);
   const skip = offset + (waiting ? confirmed : 0);
   const rows = count
     ? await tx.registration.findMany({
@@ -56,7 +57,7 @@ export async function readRoster(
     tab,
     total,
     count,
-    page: offset / limit + 1,
+    page: current,
     limit,
     guests: rows.map(({ id, name, ownerHash }, index) => ({
       id,

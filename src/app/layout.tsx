@@ -6,7 +6,6 @@ import { inspectorEnabled } from "@/features/database/access";
 import { Navigation } from "@/components/navigation";
 import { PATHS } from "@/constants/events";
 import { Ticket } from "lucide-react";
-import { CreateEvent } from "@/features/events/components/create-event";
 
 export const metadata = {
   title: { default: "Seats — Explore events", template: "%s · Seats" },
@@ -33,10 +32,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 />
                 Seats
               </Link>
-              <div className="col-span-2 row-start-2 mt-1 sm:mt-0">
+              <div className="max-[359px]:col-span-2 max-[359px]:mt-1">
                 <Navigation showDatabase={inspectorEnabled()} />
               </div>
-              <CreateEvent />
             </nav>
           </header>
           <main className="wrap pb-20 pt-9 md:pt-12">{children}</main>

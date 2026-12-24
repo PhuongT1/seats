@@ -18,9 +18,8 @@ export function useInfiniteScroll(enabled: boolean, load: () => void) {
     );
     // Tall viewports can include the sentinel before the first interaction.
     const observe = () => observer.observe(element);
-    if (window.scrollY > 0) observe();
-    else
-      window.addEventListener("scroll", observe, { once: true, passive: true });
+
+    window.addEventListener("scroll", observe, { once: true, passive: true });
     return () => {
       window.removeEventListener("scroll", observe);
       observer.disconnect();

@@ -20,8 +20,13 @@ export function Navigation({ showDatabase }: { showDatabase: boolean }) {
           href={href}
           aria-label={label}
           title={label}
-          aria-current={current === href ? "page" : undefined}
-          className="flex items-center gap-2 rounded-full px-3 py-2.5 text-sm font-semibold hover:bg-stone-100 aria-[current=page]:bg-orange-50 aria-[current=page]:text-orange-800"
+          aria-current={
+            current === href ||
+            (href === PATHS.home && current.startsWith(PATHS.events + "/"))
+              ? "page"
+              : undefined
+          }
+          className="flex items-center gap-1.5 rounded-full px-2 sm:px-3 py-2.5 text-sm font-semibold hover:bg-stone-100 aria-[current=page]:bg-orange-50 aria-[current=page]:text-orange-800"
         >
           <Icon size={18} aria-hidden />
           <span>{label}</span>
